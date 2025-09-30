@@ -1,0 +1,8 @@
+- [ ] Embeds to make it pretty
+- [ ] Comment Code
+- [X] Docstrings
+- [ ] Generally Clean Code Up
+- [ ] Handle errors better
+- [ ] Make it ACTUALLY work as hybrid commands, or switch it entirely to app commands
+- [ ] Logs!!! Log better
+- [ ] I thought about a date system, where you can specify start/end date for events and you can't leave/join during that date... Also potentially send out reminders? But that seemed like a lot of effort
