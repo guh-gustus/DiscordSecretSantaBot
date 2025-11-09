@@ -23,8 +23,9 @@ class SantaCog(Cog):
         :param bot: The bot in which this cog belongs to.
         :type bot: SantaBot
         """
+
         self.bot = bot
-        
+
     async def log_and_respond(bot: SantaBot, ctx: Context, message: str, level: int=logging.DEBUG, ephemeral=False) -> None:
         """
         Responds to command user with a message, and logs that same message
@@ -40,6 +41,7 @@ class SantaCog(Cog):
         :param ephemeral: whether or not the message to the user is ephemeral, defaults to False
         :type ephemeral: bool, optional
         """
+
         await ctx.reply(message,
                 ephemeral=ephemeral)
         bot.LOGGER.log(level=level,
@@ -54,7 +56,8 @@ class SantaCog(Cog):
         :raises ParticipantRoleCheckFailure: If the runner of the command does not have the paticipant role for their guild,
             but the role exists.
         :rtype: check
-        """        """"""
+        """
+
         async def predicate(interaction: Interaction):
             """
             Checks if the runner of a command has the participant role for their guild.
@@ -64,6 +67,7 @@ class SantaCog(Cog):
             :raises MissingRole: If the guild has not configured a participant role.
             :raises ParticipantRoleCheckFailure: If the runner of the command does not have the paticipant role for their guild,
             """
+
             data = DataCog.static_load_data(interaction.client.DATA_PATH)
 
             try:
@@ -89,8 +93,7 @@ class DataCog(SantaCog):
         :type data_path: str | PathLike
         :return: A dictionary representation of a json file
         :rtype: dict
-        """        
-
+        """
 
         with open(data_path, "r") as read_file:
             return json.load(read_file)
@@ -102,6 +105,7 @@ class DataCog(SantaCog):
         :return: A dictionary representation of a json file
         :rtype: dict
         """
+
         return self.static_load_data(self.bot.DATA_PATH)
 
     def dump_data(self, data: dict) -> None:
@@ -112,5 +116,6 @@ class DataCog(SantaCog):
         :type data: dict
         :rtype: None
         """
+
         with open(self.bot.DATA_PATH, "w") as write_file:
             return json.dump(data, write_file, indent=4)

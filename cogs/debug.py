@@ -9,12 +9,12 @@ from cogs.cog_base import SantaCog
 class Debug(SantaCog, name="debug"):
     """
     Cog for managing debug commands.
-    
+
     :cvar DEBUG_GUILD: The Discord guild object used for debugging and command 
         synchronization.
     :vartype DEBUG_GUILD: discord.Object
     """
-    
+
     DEBUG_GUILD = discord.Object(1237132172771594310)
 
     @commands.command()
@@ -23,7 +23,8 @@ class Debug(SantaCog, name="debug"):
 
         :param ctx: The context in which the command was invoked.
         :type ctx: commands.Context
-        """        """"""
+        """
+
         if commands.is_owner():
             try:
                 self.bot.LOGGER.info("Starting Sync...")
@@ -37,7 +38,7 @@ class Debug(SantaCog, name="debug"):
             except Exception as e:
                 await cog_base.log_and_respond(self.bot, ctx,
                                                message=f"Sync unsuccessful: {e}",
-                                               level=logging.WARNING,
+                                               level=logging.ERROR,
                                                ephemeral=True)
         else:
             self.bot.LOGGER.info(f"Non-Owner {ctx.author} tried to sync.")
