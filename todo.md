@@ -1,4 +1,4 @@
-- [ ] Embeds to make it pretty
+- [X] Embeds to make it pretty
 - [ ] Comment Code
 - [X] Docstrings
 - [ ] Generally Clean Code Up
