@@ -55,7 +55,7 @@ class Hosts(DataCog, name="hosts"):
             self.bot.LOGGER.info(f"Guild {ctx.guild.id}, Channel Category Set and Saved: {channel_category.id}")
         channel_cat_reply = "" if channel_category is None else f"\nChannel Category Set: {channel_category.name}"
         await ctx.reply(f"Participant Role Set: {role.mention}" + channel_cat_reply, ephemeral=True)
-        self.bot.LOGGER.info(f"New Guild ({ctx.guiild.id}) saved to data.json")
+        self.bot.LOGGER.info(f"New Guild ({ctx.guild.id}) saved to data.json")
 
     @hybrid_command(name="test_pings", description="Pings each owner of a private channel for testing.")
     @commands.has_permissions(manage_roles=True)
