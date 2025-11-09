@@ -48,38 +48,38 @@ class SantaCog(Cog):
                     msg=message)
         return
 
-    def has_participant_role() -> check:
-        """
-        A decorator that checks if the runner of a command has the participant role for their guild
+def has_participant_role() -> check:
+    """
+    A decorator that checks if the runner of a command has the participant role for their guild
 
+    :raises MissingRole: If the guild has not configured a participant role.
+    :raises ParticipantRoleCheckFailure: If the runner of the command does not have the paticipant role for their guild,
+        but the role exists.
+    :rtype: check
+    """
+
+    async def predicate(interaction: Interaction):
+        """
+        Checks if the runner of a command has the participant role for their guild.
+
+        :param interaction: The interaction in which the command was invoked.
+        :type interaction: Interaction
         :raises MissingRole: If the guild has not configured a participant role.
         :raises ParticipantRoleCheckFailure: If the runner of the command does not have the paticipant role for their guild,
-            but the role exists.
-        :rtype: check
         """
 
-        async def predicate(interaction: Interaction):
-            """
-            Checks if the runner of a command has the participant role for their guild.
+        data = DataCog.static_load_data(interaction.client.DATA_PATH)
 
-            :param interaction: The interaction in which the command was invoked.
-            :type interaction: Interaction
-            :raises MissingRole: If the guild has not configured a participant role.
-            :raises ParticipantRoleCheckFailure: If the runner of the command does not have the paticipant role for their guild,
-            """
+        try:
+            participant_role = interaction.guild.get_role(data[str(interaction.guild_id)]['participant_role'])
+            if participant_role not in interaction.user.roles:
+                raise MissingRole(participant_role.name)
+        except KeyError as e:
+            raise ParticipantRoleCheckFailure(interaction.guild.id) from e
+        else:
+            return True
 
-            data = DataCog.static_load_data(interaction.client.DATA_PATH)
-
-            try:
-                participant_role = interaction.guild.get_role(data[str(interaction.guild_id)]['participant_role'])
-                if participant_role not in interaction.user.roles:
-                    raise MissingRole(participant_role.name)
-            except KeyError as e:
-                raise ParticipantRoleCheckFailure(interaction.guild.id) from e
-            else:
-                return True
-
-        return check(predicate)
+    return check(predicate)
 
 
 class DataCog(SantaCog):
