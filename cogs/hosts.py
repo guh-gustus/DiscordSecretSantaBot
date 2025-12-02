@@ -113,6 +113,7 @@ class Hosts(DataCog, name="hosts"):
         for i in range(len(all_participants)):
             current = data[str(ctx.guild.id)]['users'][all_participants[i]]
             current['assignment'] = all_participants[(i+1)%len(all_participants)]
+            data[str(ctx.guild.id)]['users'][current['assignment']]['santa'] = all_participants[i]
             assignment = data[str(ctx.guild.id)]['users'][current['assignment']]
 
             channel = ctx.guild.get_channel(current['channel_id'])

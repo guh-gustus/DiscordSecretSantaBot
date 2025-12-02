@@ -14,7 +14,11 @@ from exceptions import (
 )
 from embeds import (
     RequestEmbed,
-    SeeRequestEmbed
+    SeeRequestEmbed,
+    AskConfirmationEmbed,
+    ConfirmationView,
+    ReponseEmbed,
+    ConfirmResponseEmbed
 )
 
 class Participants(DataCog, name="participants"):
@@ -60,6 +64,48 @@ class Participants(DataCog, name="participants"):
             await ctx.send(embed=SeeRequestEmbed(assignment=data[str(ctx.guild.id)]['users'][assignment]),
                            ephemeral=True)
 
+    @hybrid_command(name="ask", description="anonymously ask your recipient a question")
+    @has_participant_role()
+    async def ask(self, ctx: Context, question: str):
+        """
+        A command which shows the user their assignment's request as is currently saved
+
+        :param ctx: The context in which the command was invoked.
+        :type ctx: Context
+        :raises MissingAssignment: If the user does not have an 'assignment' attribute saved.
+        """
+
+        data = self.load_data()
+        assignment = str(data[str(ctx.guild.id)]['users'][str(ctx.author.id)]['assignment'])
+        if assignment is None:
+            raise MissingAssignment("You have not been given an assignment yet!")
+
+        await ctx.send(embed=AskConfirmationEmbed(question), 
+                       view=ConfirmationView(question,
+                                             data[str(ctx.guild.id)]['users'][assignment]),
+                       ephemeral=True)
+    
+    @hybrid_command(name="respond", description="Respond to your Secret Santa's Question")
+    @has_participant_role()
+    async def respond(self, ctx: Context, response: str):
+        """
+        A command which shows the user their assignment's request as is currently saved
+
+        :param ctx: The context in which the command was invoked.
+        :type ctx: Context
+        :raises MissingAssignment: If the user does not have an 'assignment' attribute saved.
+        """
+
+        data = self.load_data()
+        secret_santa = str(data[str(ctx.guild.id)]['users'][str(ctx.author.id)]['santa'])
+        if secret_santa is None:
+            raise MissingAssignment("You have not been given a santa yet!")
+
+        santa_dict = data[str(ctx.guild.id)]['users'][secret_santa]
+        channel = ctx.guild.get_channel(santa_dict['channel_id'])
+
+        await channel.send(embed=ReponseEmbed(response, santa_dict))
+        await ctx.send(embed=ConfirmResponseEmbed(True), ephemeral=True)
 
 async def setup(bot) -> None:
     await bot.add_cog(Participants(bot))
