@@ -4,15 +4,17 @@ from discord.ext.commands import (
     HybridCommandError,
     MissingPermissions,
     MissingRole,
-    UserInputError
+    UserInputError,
 )
 
-from cogs.cog_base import SantaCog
-from exceptions import (
+from discordsecretsantabot.exceptions import (
+    MissingAssignment,
     ParticipantRoleCheckFailure,
-    MissingAssignment
 )
-from embeds import ErrorEmbed
+from discordsecretsantabot.ui.embeds import ErrorEmbed
+
+from .cog_base import SantaCog
+
 
 class ErrorHandler(SantaCog, name="error_handler"):
     """A cog that catches and handles errors from Hybrid Commands"""

@@ -1,11 +1,12 @@
 import discord
 from discord import app_commands
-from discord.ext.commands import hybrid_command
-from discord.ext.commands import Context
+from discord.ext.commands import Context, hybrid_command
 
-from cogs.cog_base import DataCog
-from exceptions import ParticipantRoleCheckFailure
-from embeds import WithdrawEmbed, SignUpEmbed
+from discordsecretsantabot.exceptions import ParticipantRoleCheckFailure
+from discordsecretsantabot.ui.embeds import SignUpEmbed, WithdrawEmbed
+
+from .cog_base import DataCog
+
 
 class Registration(DataCog, name="registration"):
     """A cog that handles commands related to registration for a secret santa event"""

@@ -1,25 +1,23 @@
 import discord
-from discord.ext import commands
 from discord import app_commands
-from discord.ext.commands import hybrid_command
-from discord.ext.commands import Context
+from discord.ext import commands
+from discord.ext.commands import Context, hybrid_command
 
-from cogs.cog_base import (
-    DataCog,
-    has_participant_role
-)
-from exceptions import (
+from discordsecretsantabot.exceptions import (
+    MissingAssignment,
     ParticipantRoleCheckFailure,
-    MissingAssignment
 )
-from embeds import (
-    RequestEmbed,
-    SeeRequestEmbed,
+from discordsecretsantabot.ui.embeds import (
     AskConfirmationEmbed,
     ConfirmationView,
+    ConfirmResponseEmbed,
     ReponseEmbed,
-    ConfirmResponseEmbed
+    RequestEmbed,
+    SeeRequestEmbed,
 )
+
+from .cog_base import DataCog, has_participant_role
+
 
 class Participants(DataCog, name="participants"):
     """A cog that handles utility commands for participants, namemly managing & viewing gift requests"""

@@ -3,8 +3,8 @@ import logging
 import discord
 from discord.ext import commands
 
-import cogs.cog_base as cog_base
-from cogs.cog_base import SantaCog
+from .cog_base import SantaCog
+
 
 class Debug(SantaCog, name="debug"):
     """

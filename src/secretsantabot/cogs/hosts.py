@@ -4,12 +4,14 @@ import discord
 from discord.ext import commands
 from discord.ext.commands import hybrid_command
 
-from cogs.cog_base import DataCog
-from embeds import (
-    AssignmentEmbed,
+from discordsecretsantabot.ui.embeds import (
     AllAssignmentsListEmbed,
-    TestPingsEmbed
+    AssignmentEmbed,
+    TestPingsEmbed,
 )
+
+from .cog_base import DataCog
+
 
 class Hosts(DataCog, name="hosts"):
     """

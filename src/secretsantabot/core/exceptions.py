@@ -21,4 +21,6 @@ class ParticipantRoleCheckFailure(CheckFailure):
 
 class MissingAssignment(CommandError):
     """An exception for when a user does not have an assigned user."""
-    pass
+
+class RegistrationError(CommandError):
+    """An exception for when a user tries to (unregister) with the incorrect conditions for (un)registration."""

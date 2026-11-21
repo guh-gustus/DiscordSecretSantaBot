@@ -1,16 +1,7 @@
 from dataclasses import field
 
-from discord import (
-    Embed,
-    Color,
-    ButtonStyle,
-    Interaction
-)
-
-from discord.ui import (
-    View,
-    button
-)
+from discord import ButtonStyle, Color, Embed, Interaction
+from discord.ui import View, button
 
 RED = Color(0xf52565)
 GREEN = Color(0x58c482)

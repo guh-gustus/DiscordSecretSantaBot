@@ -1,12 +1,12 @@
 [project]
-name = "discordsecretsantabot"
+name = "secretsantabot"
 version = "0.1.0"
 description = "A bot designed to host 'Secret Santa' Style events, or any sort of exchange where exactly one unique user needs to be matched with exactly one other unique user."
 readme = "README.md"
 authors = [
     { name = "guh-gustus", email = "gus@geiselman.dev" }
 ]
-requires-python = ">=3.14"
+requires-python = ">=3.13"
 dependencies = [
     "aiohappyeyeballs>=2.6.1",
     "aiohttp>=3.12.15",
@@ -24,7 +24,7 @@ dependencies = [
 ]
 
 [project.scripts]
-discordsecretsantabot = "discordsecretsantabot:main"
+santa-bot = "secretsantabot:main"
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]

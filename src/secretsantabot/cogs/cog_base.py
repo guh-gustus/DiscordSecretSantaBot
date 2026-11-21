@@ -2,16 +2,13 @@ import json
 import logging
 from os import PathLike
 
-from discord.app_commands import check
 from discord import Interaction
-from discord.ext.commands import (
-    Cog,
-    Context,
-    MissingRole
-)
+from discord.app_commands import check
+from discord.ext.commands import Cog, Context, MissingRole
 
-from bot import SantaBot
-from exceptions import ParticipantRoleCheckFailure
+from discordsecretsantabot.bot import SantaBot
+from discordsecretsantabot.exceptions import ParticipantRoleCheckFailure
+
 
 class SantaCog(Cog):
     """A base class for cogs that includes an init function"""
