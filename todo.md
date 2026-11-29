@@ -1,8 +1,13 @@
-- [X] Embeds to make it pretty
-- [ ] Comment Code
-- [X] Docstrings
-- [ ] Generally Clean Code Up
-- [ ] Handle errors better
-- [ ] Make it ACTUALLY work as hybrid commands, or switch it entirely to app commands
-- [ ] Logs!!! Log better
-- [ ] I thought about a date system, where you can specify start/end date for events and you can't leave/join during that date... Also potentially send out reminders? But that seemed like a lot of effort
+- [] Ensure Docstrings are complete & accurate
+- [] Switch from JSON to SQL
+- [] Implement docker
+- [] Make README
+- [] Bugfix
+    - [] State Machine
+    - [] Users leaving the server, mods removing roles, etc
+- [] Handle assertions better
+- [] Additional Features
+    - [] Date system with reminders, integrate with state machine
+    - [] Modal windows for text input on requests, asks, and responds
+    - [] Upgrade embeds
+    - [] Add a way to conclude the event

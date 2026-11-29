@@ -1,16 +1,9 @@
+from secretsantabot.services.event_data import get_mention
+from secretsantabot.core.models import Participant
 from dataclasses import field
 
-from discord import (
-    Embed,
-    Color,
-    ButtonStyle,
-    Interaction
-)
-
-from discord.ui import (
-    View,
-    button
-)
+from discord import ButtonStyle, Color, Embed, Interaction
+from discord.ui import View, button
 
 RED = Color(0xf52565)
 GREEN = Color(0x58c482)
@@ -78,7 +71,7 @@ class SeeRequestEmbed(Embed):
     """An embed for when a user checks their assignment's request"""
 
 
-    def __init__(self, assignment: dict[str, str|int]):
+    def __init__(self, request: str, pfp_url: str):
         """
         Initializes a formatted embed.
 
@@ -90,38 +83,38 @@ class SeeRequestEmbed(Embed):
         super().__init__(
             color=BLUE,
             title=f"Request",
-            description=f"\"{assignment['request']}\""
+            description=f"\"{request}\""
         )
-        self.set_thumbnail(url=assignment['pfp_url'])
+        self.set_thumbnail(url=pfp_url)
 
 
 class AssignmentEmbed(Embed):
     """An embed to announce a user's assignment"""
 
 
-    def __init__(self, assignment: dict[str, str|int]):
+    def __init__(self, recipient: Participant, pfp_url: str):
         """
         Initializes a formatted embed.
 
-        :param assignment: The user's assigned user
-        :type assignment: dict[str, str | int]
+        :param assignment: The user's assigned recipient
+        :type assignment: Participant
         """
 
 
         super().__init__(
             color=GREEN,
             title="Your gift recipient is...",
-            description=f"# ||{assignment['mention']}||"
+            description=f"# ||{get_mention(recipient)}||"
         )
-        self.add_field(name="They requested", value=assignment['request'], inline=True)
-        self.set_thumbnail(url=assignment['pfp_url'])
+        self.add_field(name="They requested", value=recipient.request, inline=True)
+        self.set_thumbnail(url=pfp_url)
 
 
 class ErrorEmbed(Embed):
     """An embed for when a command had failed due to an error"""
 
 
-    def __init__(self, err: Exception):
+    def __init__(self, err: Exception|str):
         """
         Initializes a formatted embed.
 
@@ -139,7 +132,7 @@ class AllAssignmentsListEmbed(Embed):
     """An embed for when a host generates assignments"""
 
 
-    def __init__(self, assignment_list: dict[str, str]|None = None):
+    def __init__(self, assignments: list[tuple[Participant, Participant]]|None = None):
         """
         Initializes a formatted embed.
 
@@ -149,9 +142,9 @@ class AllAssignmentsListEmbed(Embed):
 
 
         final_desc = ""
-        if assignment_list is not None:
-            for key in assignment_list.keys():
-                final_desc += f"{key} :arrow_right: {assignment_list[key]}\n"
+        if assignments is not None:
+            for santa, recipient in assignments:
+                final_desc += f"{get_mention(santa)} :gift: :arrow_right: {get_mention(recipient)}\n"
 
         super().__init__(
             color=BLUE,
@@ -222,7 +215,7 @@ class ConfirmResponseEmbed(Embed):
 class QuestionEmbed(Embed):
     """An embed to for a question"""
     
-    def __init__(self, question: str, recipient: dict[str, str|int]):
+    def __init__(self, question: str, recipient: Participant):
         """
         Initializes a formatted embed.
 
@@ -235,13 +228,13 @@ class QuestionEmbed(Embed):
         super().__init__(
             color=BLUE,
             title=f"Your Secret Santa wants to Know:",
-            description=f"{question}\n\n{recipient['mention']}"
+            description=f"{question}\n\n{get_mention(recipient)}"
         )
 
 class ReponseEmbed(Embed):
     """An embed for a response to a question"""
     
-    def __init__(self, response: str, secret_santa: dict[str, str|int]):
+    def __init__(self, response: str, secret_santa: Participant):
         """
         Initializes a formatted embed.
 
@@ -254,20 +247,20 @@ class ReponseEmbed(Embed):
         super().__init__(
             color=BLUE,
             title=f"Your Recipient Says:",
-            description=f"{response}\n\n{secret_santa['mention']}"
+            description=f"{response}\n\n{get_mention(secret_santa)}"
         )
 
 class ConfirmationView(View):
     """A view to confirm whether a user would or would not like to send a message"""
 
-    def __init__(self, message: str, recipient: dict[str, str|int]):
+    def __init__(self, message: str, recipient: Participant):
         self.message = message
         self.recipient = recipient
         super().__init__()
 
     @button(label='Send',style=ButtonStyle.green, row=0, custom_id="a")
     async def confirm_callback(self, interaction: Interaction, button: button):
-        channel = interaction.guild.get_channel(self.recipient['channel_id'])
+        channel = interaction.guild.get_channel(self.recipient.channel_id)
         await channel.send(embed=QuestionEmbed(self.message, self.recipient), view=None)
         await self.disable_buttons(interaction, True)
 
