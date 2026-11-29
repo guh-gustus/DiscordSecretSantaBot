@@ -1,0 +1,10 @@
+services:
+  santa-bot:
+    build: .
+    container_name: santa-bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ${DATA_PATH:-./data}/storage:/app/storage
+      - ${DATA_PATH:-./data}/logs:/app/logs
