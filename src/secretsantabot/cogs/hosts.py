@@ -1,133 +1,188 @@
-import random
-
 import discord
-from discord.ext import commands
-from discord.ext.commands import hybrid_command
+from discord import TextChannel, app_commands
+from discord.ext.commands import Cog
 
-from discordsecretsantabot.ui.embeds import (
+from secretsantabot.bot import SantaBot
+from secretsantabot.core.exceptions import GuildNotConfiguredError
+from secretsantabot.services.discord_utils import get_participant_pfp
+from secretsantabot.services.event_data import get_all_participants, get_mention
+from secretsantabot.services.event_management import (
+    assign_participants,
+    configure_guild,
+)
+from secretsantabot.ui.embeds import (
     AllAssignmentsListEmbed,
     AssignmentEmbed,
     TestPingsEmbed,
 )
 
-from .cog_base import DataCog
 
-
-class Hosts(DataCog, name="hosts"):
+class Hosts(Cog, name="hosts"):
     """
-    A cog that manages commands for event hosts, including 
+    A cog that manages commands for event hosts, including
     configuring participant roles and channel categories, testing private channel pings, and creating Secret Santa assignments.
     """
 
+    def __init__(self, bot: SantaBot) -> None:
+        """
+        Initalizes the cog.
 
-    @hybrid_command(name="setup_secret_santa", description="Set the role assigned to participants & optionally, " 
-                                                             "the category for private channels.")
-    @commands.has_permissions(manage_roles=True)
-    async def secret_santa_config(self, ctx: discord.ext.commands.Context, role: discord.Role, channel_category: discord.CategoryChannel|None = None) -> None:
+        :param bot: The bot in which this cog belongs to.
+        :type bot: SantaBot
+        """
+
+        self.bot: SantaBot = bot
+
+    @app_commands.command(
+        name="setup_secret_santa",
+        description="Set the role assigned to participants & optionally, "
+        "the category for private channels.",
+    )
+    @app_commands.default_permissions(manage_roles=True)
+    @app_commands.guild_only()
+    async def secret_santa_config(
+        self,
+        interaction: discord.Interaction,
+        role: discord.Role,
+        channel_category: discord.CategoryChannel | None = None,
+    ) -> None:
         """
         A hybrid command used to configure & prepare the bot for the server
 
         :param ctx: The context in which the command was invoked
-        :type ctx: discord.ext.commands.Context
+        :type interaction: discord.Interaction
         :param role: The role which will be given to future 'participants'
         :type role: discord.Role
         :param channel_category: The channel category in which participants' private channels will be created, defaults to None
         :type channel_category: discord.CategoryChannel | None, optional
         :return: None
         """
+        assert interaction.guild_id is not None
 
+        await interaction.response.defer(ephemeral=True)
 
-        guild_key = str(ctx.guild.id)
+        await configure_guild(
+            self.bot.repository,
+            interaction.guild_id,
+            role.id,
+            None if channel_category is None else channel_category.id,
+        )
 
-        data = self.load_data()
+        channel_cat_reply = (
+            ""
+            if channel_category is None
+            else f"\nChannel Category Set: {channel_category.name}"
+        )
+        await interaction.followup.send(
+            f"Participant Role Set: {role.mention}" + channel_cat_reply, ephemeral=True
+        )
 
-        if not guild_key in data:
-            data[guild_key] = {}
-
-        data[guild_key]["participant_role"] = role.id
-        data[guild_key]['channel_category'] =  None if channel_category is None else channel_category.id
-
-        if not 'users' in data[guild_key]:
-            data[guild_key]['users'] = {}
-
-        self.dump_data(data)
-
-        self.bot.LOGGER.info(f"Guild {ctx.guild.id}, Participant Role Set and Saved: {role.id}")
-        if channel_category is not None:
-            self.bot.LOGGER.info(f"Guild {ctx.guild.id}, Channel Category Set and Saved: {channel_category.id}")
-        channel_cat_reply = "" if channel_category is None else f"\nChannel Category Set: {channel_category.name}"
-        await ctx.reply(f"Participant Role Set: {role.mention}" + channel_cat_reply, ephemeral=True)
-        self.bot.LOGGER.info(f"New Guild ({ctx.guild.id}) saved to data.json")
-
-    @hybrid_command(name="test_pings", description="Pings each owner of a private channel for testing.")
-    @commands.has_permissions(manage_roles=True)
-    async def test_pings(self, ctx: discord.ext.commands.Context) -> None:
+    @app_commands.command(
+        name="test_pings",
+        description="Pings each owner of a private channel for testing.",
+    )
+    @app_commands.default_permissions(manage_roles=True)
+    @app_commands.guild_only()
+    async def test_pings(self, interaction: discord.Interaction) -> None:
         """
         A command which attempts to ping all participants in their private channels, and reports all succeses and failures.
 
         :param ctx: The context in which the command was invoked
-        :type ctx: discord.ext.commands.Context
+        :type interaction: discord.Interaction
         """
-        data = self.load_data()
+        assert interaction.guild_id is not None and interaction.guild is not None
+        participants = await get_all_participants(
+            self.bot.repository, interaction.guild_id
+        )
+        if participants is None:
+            raise GuildNotConfiguredError()
         final_desc = ""
         all_pings_worked = True
-        for user_id in data[str(ctx.guild.id)]['users']:
+
+        await interaction.response.defer()
+
+        for participant in participants.values():
             try:
-                user = data[str(ctx.guild.id)]['users'][user_id]
-                channel = ctx.guild.get_channel(user['channel_id'])
-                await channel.send(f"Hey {user['mention']}! If you're reading this test message, "
-                                "then everything is ready to go for the event!")
-            except AttributeError as err:
-                all_pings_worked = False
-                if str(err) == "'NoneType' object has no attribute 'send'":
-                    final_desc += f"{user['mention']} :x:: ***Private Channel Does Not Exist.** Withdraw then sign up again.*\n"
+                channel = interaction.guild.get_channel(participant.channel_id)
+
+                if not isinstance(channel, discord.TextChannel):
+                    all_pings_worked = False
+                    final_desc += (
+                        f"{get_mention(participant)} :x:: "
+                        "***Private Channel Does Not Exist.** Withdraw then sign up again.*\n"
+                    )
+                    continue
+
+                await channel.send(
+                    f"Hey {get_mention(participant)}! If you're reading this test message, "
+                    "then everything is ready to go for the event!"
+                )
+
             except Exception as err:
                 all_pings_worked = False
-                final_desc += f"{user['mention']} :x:\n"
-                self.bot.LOGGER.error(err)
+                final_desc += f"{get_mention(participant)} :x:\n"
+                self.bot.logger.error(err)
             else:
-                final_desc += f"{user['mention']} :white_check_mark:\n"
-        await ctx.reply(embed=TestPingsEmbed(desc=final_desc.rstrip(), 
-                                             all_pings_worked=all_pings_worked))
+                final_desc += f"{get_mention(participant)} :white_check_mark:\n"
+        await interaction.followup.send(
+            embed=TestPingsEmbed(
+                desc=final_desc.rstrip(), all_pings_worked=all_pings_worked
+            )
+        )
 
-
-    @hybrid_command(name="create_assignments", description="Assigns every participant a secret santa, and alerts them in their private channel.")
-    @commands.has_permissions(manage_roles=True)
-    async def create_assignments(self, ctx: discord.ext.commands.Context, show_assignments: bool = True, private_response: bool = True) -> None:
+    @app_commands.command(
+        name="create_assignments",
+        description="Assigns every participant a secret santa, and alerts them in their private channel.",
+    )
+    @app_commands.default_permissions(manage_roles=True)
+    @app_commands.guild_only()
+    async def create_assignments(
+        self,
+        interaction: discord.Interaction,
+        show_assignments: bool = True,
+        private_response: bool = True,
+    ) -> None:
         """
-        A command which assigns every participant a secret santa, sends 
+        A command which assigns every participant a secret santa, sends
         them an embed in their private channel. Then optionally responds
         to the context with a summary.
 
         :param ctx: The context in which the command was invoked
-        :type ctx: discord.ext.commands.Context
+        :type interaction: discord.Interaction
         :param show_assignments: Whether or not the response shows users' assignments, defaults to True
         :type show_assignments: bool, optional
         :param private_response: Whether or not the response is ephemeral assignments defaults to True
         :type private_response: bool, optional
         """
-        data = self.load_data()
 
-        all_participants: list[str] = list(data[str(ctx.guild.id)]['users'].keys())
-        random.shuffle(all_participants)
-        all_assignments: dict[str, str] = {}
+        assert interaction.guild is not None and interaction.guild_id is not None
 
-        for i in range(len(all_participants)):
-            current = data[str(ctx.guild.id)]['users'][all_participants[i]]
-            current['assignment'] = all_participants[(i+1)%len(all_participants)]
-            data[str(ctx.guild.id)]['users'][current['assignment']]['santa'] = all_participants[i]
-            assignment = data[str(ctx.guild.id)]['users'][current['assignment']]
+        await interaction.response.defer(ephemeral=private_response)
 
-            channel = ctx.guild.get_channel(current['channel_id'])
-            all_assignments[current['mention']] = assignment['mention']
-            await channel.send(embed=AssignmentEmbed(assignment))
+        assignments = await assign_participants(
+            self.bot.repository, interaction.guild_id
+        )
+
+        for santa, recipient in assignments:
+            santa_channel = interaction.guild.get_channel(santa.channel_id)
+            assert type(santa_channel) is TextChannel
+            await santa_channel.send(
+                embed=AssignmentEmbed(
+                    recipient,
+                    await get_participant_pfp(self.bot, recipient, interaction.guild),
+                )
+            )
 
         if show_assignments:
-            await ctx.reply(embed=AllAssignmentsListEmbed(all_assignments), ephemeral=private_response)
+            await interaction.followup.send(
+                embed=AllAssignmentsListEmbed(assignments),
+                ephemeral=private_response,
+            )
         else:
-            await ctx.reply(embed=AllAssignmentsListEmbed(), ephemeral=private_response)
+            await interaction.followup.send(
+                embed=AllAssignmentsListEmbed(), ephemeral=private_response
+            )
 
-        self.dump_data(data)
 
 async def setup(bot) -> None:
     await bot.add_cog(Hosts(bot))

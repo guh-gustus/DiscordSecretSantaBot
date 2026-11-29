@@ -1,3 +1,4 @@
+# src/secret_santa_bot/config.py
 from dataclasses import dataclass
 import os
 

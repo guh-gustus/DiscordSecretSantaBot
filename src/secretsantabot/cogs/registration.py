@@ -1,71 +1,35 @@
 import discord
-from discord import app_commands
-from discord.ext.commands import Context, hybrid_command
+from discord import CategoryChannel, Guild, Interaction, Member, Role, app_commands
+from discord.ext.commands import Cog
 
-from discordsecretsantabot.exceptions import ParticipantRoleCheckFailure
-from discordsecretsantabot.ui.embeds import SignUpEmbed, WithdrawEmbed
+from secretsantabot.bot import SantaBot
+from secretsantabot.core.exceptions import CommandError, GuildNotConfiguredError
+from secretsantabot.core.models import GuildEvent, Participant
+from secretsantabot.services.discord_utils import create_participant_channel
+from secretsantabot.services.event_data import get_guild, save_guild
+from secretsantabot.services.registration import (
+    register_participant,
+    unregister_participant,
+)
+from secretsantabot.ui.embeds import SignUpEmbed, WithdrawEmbed
 
-from .cog_base import DataCog
 
-
-class Registration(DataCog, name="registration"):
+class Registration(Cog, name="registration"):
     """A cog that handles commands related to registration for a secret santa event"""
 
-    @staticmethod
-    def check_participant_role_exists():
+    def __init__(self, bot: SantaBot) -> None:
         """
-        A decorator that checks if the guild has configured a participant role
-        
-        :raises ParticipantRoleCheckFailure: if the guild has not configured a participant role
-        """
-        async def predicate(interaction: discord.Interaction):
-            """
-            Checks if the guild has configured a participant role 
+        Initalizes the cog.
 
-            :param interaction: The interaction where the command was invoked.
-            :type interaction: discord.Interaction
-            :raises ParticipantRoleCheckFailure: if the guild has not configured a participant role
-            """
-            data = DataCog.static_load_data(interaction.client.DATA_PATH)
-            if not (str(interaction.guild_id) in data
-                and data[str(interaction.guild_id)] is not None):
-                raise ParticipantRoleCheckFailure(interaction.guild_id)
-
-            return True
-
-        return app_commands.check(predicate)
-
-    @staticmethod
-    async def create_participant_channel(user: discord.User | discord.Member,
-                                         guild: discord.Guild,
-                                         channel_category: discord.CategoryChannel|None) -> discord.TextChannel:
-        """
-        A helper method which creates a private text channel for a participant
-
-        :param user: The user in which the channel is being created for
-        :type user: discord.User | discord.Member
-        :param guild: The guild in which the channel is being created in
-        :type guild: discord.Guild
-        :param channel_category: The category in which the channel is being created in, or no channel
-        :type channel_category: discord.CategoryChannel | None
-        :return: The private text channel
-        :rtype: discord.TextChannel
+        :param bot: The bot in which this cog belongs to.
+        :type bot: SantaBot
         """
 
+        self.bot: SantaBot = bot
 
-        # Periods are not allowed in channel names, but a similar looking character (One Dot Leader or U+2024) is.
-        channel_name = user.name.replace(".", '\u2024')
-        overwrites = {
-            guild.default_role: discord.PermissionOverwrite(read_messages=False),
-            user: discord.PermissionOverwrite(read_messages=True),
-            guild.me: discord.PermissionOverwrite(read_messages=True)
-        }
-
-        return await guild.create_text_channel(channel_name, overwrites=overwrites, category=channel_category)
-
-    @hybrid_command(name="signup", description="Sign up for the next event.")
-    @check_participant_role_exists()
-    async def signup(self, ctx: Context) -> None:
+    @app_commands.command(name="signup", description="Sign up for the next event.")
+    @app_commands.guild_only()
+    async def signup(self, interaction: Interaction) -> None:
         """
         A command which gives the user the participant role, and creates their private channel
 
@@ -73,40 +37,50 @@ class Registration(DataCog, name="registration"):
         :type ctx: Context
         :raises discord.ext.commands.UserInputError: If the user already has the participant role
         """
+        assert (
+            isinstance(interaction.user, discord.Member)
+            and interaction.guild is not None
+            and interaction.guild_id is not None
+        )
 
+        await interaction.response.defer(ephemeral=True)
 
-        self.bot.LOGGER.debug(f"User {ctx.author.id} attempting to signup")
-        user = ctx.author
+        self.bot.logger.debug(f"User {interaction.user.id} attempting to signup")
+        guild = await get_guild(self.bot.repository, interaction.guild_id)
+        role = _parse_participant_role(interaction.user, guild, interaction.guild)
+        assert guild is not None
 
-        data = self.load_data()
+        if interaction.user.id in guild.participants:
+            raise CommandError(
+                "You're already signed up! If you no longer wish "
+                "to participate (Or if something's bugged), use the 'withdraw' command first!"
+            )
 
-        role = ctx.guild.get_role(data[str(ctx.guild.id)]['participant_role'])
-        if role in user.roles:
-            raise discord.ext.commands.UserInputError("You're already signed up! If you no longer wish "
-                                                      "to participate, use the 'withdraw' command!")
-        else:
-            await user.add_roles(role)
+        await interaction.user.add_roles(role)
 
-            channel_category = ctx.guild.get_channel(data[str(ctx.guild.id)]['channel_category'])
+        channel_category = (
+            None
+            if guild.category_id is None
+            else interaction.guild.get_channel(guild.category_id)
+        )
 
-            channel = await self.create_participant_channel(ctx.author, ctx.guild, channel_category)
+        assert channel_category is None or isinstance(channel_category, CategoryChannel)
 
-            data[str(ctx.guild.id)]['users'][str(user.id)] = {}
-            data[str(ctx.guild.id)]['users'][str(user.id)]['channel_id'] = channel.id
-            data[str(ctx.guild.id)]['users'][str(user.id)]['mention'] = user.mention
-            data[str(ctx.guild.id)]['users'][str(user.id)]['pfp_url'] = user.avatar.url
-            data[str(ctx.guild.id)]['users'][str(user.id)]['request'] = None
-            data[str(ctx.guild.id)]['users'][str(user.id)]['assignment'] = None
+        channel = await create_participant_channel(
+            interaction.user, interaction.guild, channel_category
+        )
 
-            self.dump_data(data)
+        register_participant(guild, Participant(interaction.user.id, channel.id))
 
-            await ctx.send(
-                embed=SignUpEmbed(channel.jump_url),
-                ephemeral=True)
+        await save_guild(self.bot.repository, guild)
 
-    @hybrid_command(name="withdraw", description="Withdraw from the next event.")
-    @check_participant_role_exists()
-    async def withdraw(self, ctx: Context) -> None:
+        await interaction.followup.send(
+            embed=SignUpEmbed(channel.jump_url), ephemeral=True
+        )
+
+    @app_commands.command(name="withdraw", description="Withdraw from the next event.")
+    @app_commands.guild_only()
+    async def withdraw(self, interaction: Interaction) -> None:
         """
         Removes the participant role from the user, if they have it, and deletes their private channel, if it exists.
 
@@ -114,36 +88,46 @@ class Registration(DataCog, name="registration"):
         :type ctx: Context
         :raises discord.ext.commands.UserInputError: If the user does not have the participant role, and their UID is not saved
         """
-        self.bot.LOGGER.debug(f"User {ctx.author.id} attempting to withdraw")
-        user = ctx.author
+        assert (
+            isinstance(interaction.user, discord.Member)
+            and interaction.guild is not None
+            and interaction.guild_id is not None
+        )
 
-        data = self.load_data()
+        await interaction.response.defer(ephemeral=True)
 
-        role = ctx.guild.get_role(data[str(ctx.guild.id)]['participant_role'])
-        if role not in user.roles and not str(user.id) in data[str(ctx.guild.id)]['users']:
-            raise discord.ext.commands.UserInputError("You're not signed up! "
-                                                      "If you wish to participate, use the `signup` command!")
-        else:
-            await user.remove_roles(role)
-            if str(user.id) not in data[str(ctx.guild.id)]['users']:
-                await ctx.send(
-                embed=WithdrawEmbed(),
-                ephemeral=True)
-                return
+        self.bot.logger.debug(f"User {interaction.user.id} attempting to withdraw")
+        guild = await get_guild(self.bot.repository, interaction.guild_id)
+        role = _parse_participant_role(interaction.user, guild, interaction.guild)
+        assert guild is not None
 
-            channel = ctx.guild.get_channel(data[str(ctx.guild.id)]['users'][str(user.id)]['channel_id'])
+        participant = guild.participants[interaction.user.id]
+        unregister_participant(guild, participant)
 
-            # if channel is not None:
-            await channel.delete(reason="User withdrew via command.")
+        await interaction.user.remove_roles(role)
 
-            data[str(ctx.guild.id)]['users'].pop(str(user.id))
+        channel = interaction.guild.get_channel(participant.channel_id)
 
-            self.dump_data(data)
+        if channel is None:
+            return  # TODO: Handle
 
-            await ctx.send(
-                embed=WithdrawEmbed(),
-                ephemeral=True)
-            
+        await channel.delete(reason="User withdrew via command.")
+
+        await save_guild(self.bot.repository, guild)
+
+        await interaction.followup.send(embed=WithdrawEmbed(), ephemeral=True)
+
 
 async def setup(bot) -> None:
     await bot.add_cog(Registration(bot))
+
+
+def _parse_participant_role(
+    member: Member, guild_event: GuildEvent | None, interaction_guild: Guild
+) -> Role:
+    if guild_event is None or guild_event.participant_role_id is None:
+        raise GuildNotConfiguredError()
+    role = interaction_guild.get_role(guild_event.participant_role_id)
+    if role is None:
+        raise GuildNotConfiguredError()
+    return role

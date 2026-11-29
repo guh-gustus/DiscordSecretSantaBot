@@ -1,26 +1,13 @@
-from discord.app_commands import CheckFailure
-from discord.ext.commands import CommandError
+class CommandError(Exception):
+    """Base exception for expected domain/rule violations shown to the user who ran the command."""
+class EventError(Exception):
+    """Exception for when something unexpected happens during an event, like a participant leaving"""
 
+class GuildNotConfiguredError(CommandError):
+    """Raised when a server tries to use event commands before setup."""
 
-class ParticipantRoleCheckFailure(CheckFailure):
-    """
-    An exception for when a guild has not configured a patricipant role.
-    """
-    def __init__(self, guild_id: int, message: str = ""):
-        """
-        Initalizes an exception
-
-        :param guild_id: The guild in which a command failed, because it had not configured
-            a participant role
-        :type guild_id: int
-        :param message: The message given alongside the exception, defaults to an empty string ("")
-        :type message: str, optional
-        """
-        super().__init__(f"Guild {guild_id} has not configured a participant role. {message}".rstrip())
-        self.guild_id = guild_id
-
-class MissingAssignment(CommandError):
-    """An exception for when a user does not have an assigned user."""
-
-class RegistrationError(CommandError):
-    """An exception for when a user tries to (unregister) with the incorrect conditions for (un)registration."""
+    def __init__(
+        self,
+        message: str = "This server hasn't set up Secret Santa yet! Ask a host to run `/setup_secret_santa`.",
+    ) -> None:
+        super().__init__(message)

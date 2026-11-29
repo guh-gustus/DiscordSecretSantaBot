@@ -1,10 +1,12 @@
+from secretsantabot.storage.json import JsonEventRepository
+from secretsantabot.storage.repository import EventRepository
 import logging
 
 import discord
 import discord.ext
 
-from .bot import SantaBot
-from .models import BotConfig
+from secretsantabot.bot import SantaBot
+from secretsantabot.config import BotConfig
 
 
 def main() -> None:
@@ -13,10 +15,9 @@ def main() -> None:
     INTENTS = discord.Intents.default()
 
     ENABLED_COGS = [
-        "debug",
         "error_handler",
         "hosts",
-        "participants",
+        "communication",
         "registration"
     ]
 
@@ -35,9 +36,11 @@ def main() -> None:
 
     disc_logger.addHandler(file_handler)
 
+    repository = JsonEventRepository(config.data_path)
+
     bot = SantaBot(bot_logger,
-                   config.data_path,
                    ENABLED_COGS,
-                   INTENTS)
+                   INTENTS,
+                   repository)
 
     bot.run(config.bot_token)

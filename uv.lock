@@ -225,43 +225,6 @@ wheels = [
 ]
 
 [[package]]
-name = "discordsecretsantabot"
-version = "0.1.0"
-source = { editable = "." }
-dependencies = [
-    { name = "aiohappyeyeballs" },
-    { name = "aiohttp" },
-    { name = "aiosignal" },
-    { name = "attrs" },
-    { name = "audioop-lts" },
-    { name = "discord-py" },
-    { name = "frozenlist" },
-    { name = "idna" },
-    { name = "multidict" },
-    { name = "propcache" },
-    { name = "typing" },
-    { name = "typing-extensions" },
-    { name = "yarl" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "aiohappyeyeballs", specifier = ">=2.6.1" },
-    { name = "aiohttp", specifier = ">=3.12.15" },
-    { name = "aiosignal", specifier = ">=1.4.0" },
-    { name = "attrs", specifier = ">=25.3.0" },
-    { name = "audioop-lts", specifier = ">=0.2.2" },
-    { name = "discord-py", specifier = ">=2.6.3" },
-    { name = "frozenlist", specifier = ">=1.7.0" },
-    { name = "idna", specifier = ">=3.10" },
-    { name = "multidict", specifier = ">=6.6.4" },
-    { name = "propcache", specifier = ">=0.3.2" },
-    { name = "typing", specifier = ">=3.7.4.3" },
-    { name = "typing-extensions", specifier = ">=4.15.0" },
-    { name = "yarl", specifier = ">=1.20.1" },
-]
-
-[[package]]
 name = "frozenlist"
 version = "1.8.0"
 source = { registry = "https://pypi.org/simple" }
@@ -553,6 +516,43 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/d4/ef/8bae0a316d406644450522f2f3d44a4e19632f5f3bb60d1d0e6c53842616/propcache-0.5.4-cp315-cp315t-win_amd64.whl", hash = "sha256:02c0a34f16889cf800f10f0247a564d8ce6eeab6ffcd7c87198f769067eb8432", size = 48574, upload-time = "2026-09-16T00:17:10.077Z" },
     { url = "https://files.pythonhosted.org/packages/57/be/bcc053f66a97355683884b448198e79580fae8e8fa4d96b9bb01614e9913/propcache-0.5.4-cp315-cp315t-win_arm64.whl", hash = "sha256:dc4242ca653c9b30ab51c5f8193323e7bc0928f897ee9103201e59a43abcb72e", size = 45625, upload-time = "2026-09-16T00:17:11.377Z" },
     { url = "https://files.pythonhosted.org/packages/f5/cd/785c64ed382f3f04201870267b02783f63b4678c2acfddc177a3ebcc2727/propcache-0.5.4-py3-none-any.whl", hash = "sha256:62c60aec739ed00124573cce1178138fd690c7676352d67a37328c1cf51d7468", size = 16338, upload-time = "2026-09-16T00:17:13.106Z" },
+]
+
+[[package]]
+name = "secretsantabot"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "aiohappyeyeballs" },
+    { name = "aiohttp" },
+    { name = "aiosignal" },
+    { name = "attrs" },
+    { name = "audioop-lts" },
+    { name = "discord-py" },
+    { name = "frozenlist" },
+    { name = "idna" },
+    { name = "multidict" },
+    { name = "propcache" },
+    { name = "typing" },
+    { name = "typing-extensions" },
+    { name = "yarl" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "aiohappyeyeballs", specifier = ">=2.6.1" },
+    { name = "aiohttp", specifier = ">=3.12.15" },
+    { name = "aiosignal", specifier = ">=1.4.0" },
+    { name = "attrs", specifier = ">=25.3.0" },
+    { name = "audioop-lts", specifier = ">=0.2.2" },
+    { name = "discord-py", specifier = ">=2.6.3" },
+    { name = "frozenlist", specifier = ">=1.7.0" },
+    { name = "idna", specifier = ">=3.10" },
+    { name = "multidict", specifier = ">=6.6.4" },
+    { name = "propcache", specifier = ">=0.3.2" },
+    { name = "typing", specifier = ">=3.7.4.3" },
+    { name = "typing-extensions", specifier = ">=4.15.0" },
+    { name = "yarl", specifier = ">=1.20.1" },
 ]
 
 [[package]]

@@ -6,16 +6,20 @@ import discord
 import discord.ext
 from discord.ext import commands
 
+from secretsantabot.storage.repository import EventRepository
+
 
 class SantaBot(commands.Bot):
-    """A bot designed to host 'Secret Santa' Style events, or any sort of exchange 
+    """A bot designed to host 'Secret Santa' Style events, or any sort of exchange
     where exactly one unique user needs to be matched with exactly one other unique user."""
 
-    def __init__(self,
-                 logger: logging.Logger,
-                 data_path: str,
-                 enabled_cogs: list[str],
-                 intents: discord.Intents) -> None:
+    def __init__(
+        self,
+        logger: logging.Logger,
+        enabled_cogs: list[str],
+        intents: discord.Intents,
+        repository: EventRepository,
+    ) -> None:
         """_summary_
 
         :param logger: The logger in which messages will be logged to
@@ -31,9 +35,9 @@ class SantaBot(commands.Bot):
             help_command=None,
         )
 
-        self.LOGGER = logger
-        self.DATA_PATH = data_path
-        self.ENABLED_COGS = enabled_cogs
+        self.logger = logger
+        self.enabled_cogs = enabled_cogs
+        self.repository = repository
 
     @override
     async def setup_hook(self) -> None:
@@ -41,16 +45,18 @@ class SantaBot(commands.Bot):
         A helper function to cogs & sets up hook. Also logs info about the bot.
         """
         await self.load_cogs()
-        self.LOGGER.info(f"Logged in as: {self.user.name}")
-        self.LOGGER.info(f"Using (Python {platform.python_version()}), (Discord.py {discord.__version__})")
+        self.logger.info(f"Logged in as: {self.user.name}")
+        self.logger.info(
+            f"Using (Python {platform.python_version()}), (Discord.py {discord.__version__})"
+        )
 
     async def load_cogs(self) -> None:
         """
         A helper function to cogs
         """
-        for cog in self.ENABLED_COGS:
+        for cog in self.enabled_cogs:
             try:
-                await self.load_extension(f"discordsecretsantabot.cogs.{cog}")
-                self.LOGGER.info(f"{cog} cog loaded")
+                await self.load_extension(f"secretsantabot.cogs.{cog}")
+                self.logger.info(f"{cog} cog loaded")
             except Exception as e:
-                self.LOGGER.warning(f"{cog} could not be loaded. {e}")
+                self.logger.warning(f"{cog} could not be loaded. {e}")
