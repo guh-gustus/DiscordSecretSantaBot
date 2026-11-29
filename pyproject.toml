@@ -1,6 +1,6 @@
 [project]
 name = "secretsantabot"
-version = "0.1.0"
+version = "2.0.0"
 description = "A bot designed to host 'Secret Santa' Style events, or any sort of exchange where exactly one unique user needs to be matched with exactly one other unique user."
 readme = "README.md"
 authors = [
