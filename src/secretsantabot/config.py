@@ -13,9 +13,6 @@ class BotConfig:
         token = os.environ.get("BOT_TOKEN")
         if not token:
             raise RuntimeError("BOT_TOKEN environment variable is required.")
-        raw_guild = os.environ.get("DEBUG_GUILD_ID")
         return cls(
             bot_token=token,
-            data_path=os.environ.get("DATA_PATH", "data.json"),
-            debug_guild_id=int(raw_guild) if raw_guild else None,
         )

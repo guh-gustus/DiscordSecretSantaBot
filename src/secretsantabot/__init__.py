@@ -1,6 +1,8 @@
+from turtle import back
 from secretsantabot.storage.json import JsonEventRepository
 from secretsantabot.storage.repository import EventRepository
 import logging
+from logging.handlers import TimedRotatingFileHandler
 
 import discord
 import discord.ext
@@ -31,12 +33,12 @@ def main() -> None:
     formatter = logging.Formatter(fmt="[%(asctime)s] [%(levelname)-8s] %(name)s: %(message)s",
                                   datefmt="%Y-%m-%d %H:%M:%S")
 
-    file_handler = logging.FileHandler(filename="bot.log", encoding="utf-8", mode="a")
+    file_handler = TimedRotatingFileHandler(filename="/app/data/logs/bot.log", encoding="utf-8", when="W6")
     file_handler.setFormatter(formatter)
 
     disc_logger.addHandler(file_handler)
 
-    repository = JsonEventRepository(config.data_path)
+    repository = JsonEventRepository("/app/data/storage/data.json")
 
     bot = SantaBot(bot_logger,
                    ENABLED_COGS,
