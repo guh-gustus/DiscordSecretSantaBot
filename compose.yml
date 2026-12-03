@@ -3,8 +3,31 @@ services:
     build: .
     container_name: santa-bot
     restart: unless-stopped
+    depends_on:
+      - db
     env_file:
       - .env
+    environment:
+      - DB_HOST=db
+      - DB_USER=${POSTGRES_USER:-postgres}
+      - DB_PASSWORD=${POSTGRES_PASSWORD}
+      - DB_NAME=db
     volumes:
-      - ${DATA_PATH:-./data}/storage:/app/storage
       - ${DATA_PATH:-./data}/logs:/app/logs
+    
+  db:
+    image: postgres 
+    container_name: santa-bot_postgres
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: db
+    volumes: 
+      - db:/var/lib/postgresql
+
+volumes:
+  db:
+    driver: local
