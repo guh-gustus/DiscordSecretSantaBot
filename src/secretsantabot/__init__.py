@@ -1,6 +1,3 @@
-from turtle import back
-from secretsantabot.storage.json import JsonEventRepository
-from secretsantabot.storage.repository import EventRepository
 import logging
 from logging.handlers import TimedRotatingFileHandler
 
@@ -9,6 +6,7 @@ import discord.ext
 
 from secretsantabot.bot import SantaBot
 from secretsantabot.config import BotConfig
+from secretsantabot.storage.sql import SQLEventRepository
 
 
 def main() -> None:
@@ -38,7 +36,7 @@ def main() -> None:
 
     disc_logger.addHandler(file_handler)
 
-    repository = JsonEventRepository("/app/data/storage/data.json")
+    repository = SQLEventRepository(config.db_url)
 
     bot = SantaBot(bot_logger,
                    ENABLED_COGS,

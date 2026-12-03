@@ -70,7 +70,7 @@ class Registration(Cog, name="registration"):
             interaction.user, interaction.guild, channel_category
         )
 
-        register_participant(guild, Participant(interaction.user.id, channel.id))
+        register_participant(guild, Participant(guild_id=guild.guild_id, user_id=interaction.user.id, channel_id=channel.id))
 
         await save_guild(self.bot.repository, guild)
 
@@ -100,9 +100,8 @@ class Registration(Cog, name="registration"):
         guild = await get_guild(self.bot.repository, interaction.guild_id)
         role = _parse_participant_role(interaction.user, guild, interaction.guild)
         assert guild is not None
-
-        participant = guild.participants[interaction.user.id]
-        unregister_participant(guild, participant)
+        
+        participant = unregister_participant(guild, interaction.user.id)
 
         await interaction.user.remove_roles(role)
 

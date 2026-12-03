@@ -1,5 +1,8 @@
-from dataclasses import dataclass, field
+from datetime import datetime
 from enum import Enum, auto
+
+from sqlalchemy.orm import attribute_keyed_dict, relationship
+from sqlmodel import BigInteger, Field, Relationship, SQLModel
 
 
 class EventState(Enum):
@@ -8,18 +11,34 @@ class EventState(Enum):
     ACTIVE = auto()
     COMPLETED = auto()
 
-@dataclass
-class Participant:
-    user_id: int
-    channel_id: int
-    request: str | None = None
-    recipient_id: int | None = None
-    santa_id: int | None = None
 
-@dataclass
-class GuildEvent:
-    guild_id: int
-    participant_role_id: int
-    category_id: int | None = None
+class GuildEvent(SQLModel, table=True):
+    guild_id: int = Field(primary_key=True, sa_type=BigInteger)
+    participant_role_id: int = Field(sa_type=BigInteger)
+    category_id: int | None = Field(sa_type=BigInteger, nullable=True)
     state: EventState = EventState.REGISTRATION_OPEN
-    participants: dict[int, Participant] = field(default_factory=dict)
+    start: datetime | None = None
+    end: datetime | None = None
+
+    participants: dict[int, "Participant"] = Relationship(
+        sa_relationship=relationship(
+            "Participant",
+            back_populates="event",
+            collection_class=attribute_keyed_dict("user_id"),
+            cascade="all, delete-orphan",
+        )
+    )
+
+
+class Participant(SQLModel, table=True):
+    guild_id: int = Field(
+        foreign_key="guildevent.guild_id", primary_key=True, sa_type=BigInteger
+    )
+    user_id: int = Field(primary_key=True, sa_type=BigInteger)
+
+    channel_id: int = Field(sa_type=BigInteger)
+    request: str | None = None
+    recipient_id: int | None = Field(sa_type=BigInteger, nullable=True)
+    santa_id: int | None = Field(sa_type=BigInteger, nullable=True)
+
+    event: GuildEvent = Relationship(back_populates="participants")
