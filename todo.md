@@ -1,13 +1,13 @@
 - [] Ensure Docstrings are complete & accurate
-- [] Switch from JSON to SQL
-- [] Implement docker
+- [x] Switch from JSON to SQL
+- [x] Implement docker
 - [] Make README
 - [] Bugfix
-    - [] State Machine
+    - [x] State Machine
     - [] Users leaving the server, mods removing roles, etc
 - [] Handle assertions better
 - [] Additional Features
     - [] Date system with reminders, integrate with state machine
     - [] Modal windows for text input on requests, asks, and responds
     - [] Upgrade embeds
-    - [] Add a way to conclude the event
+    - [x] Add a way to conclude the event

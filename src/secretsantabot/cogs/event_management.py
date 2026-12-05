@@ -1,14 +1,18 @@
+from secretsantabot.core.models import EventState
 import discord
 from discord import TextChannel, app_commands
 from discord.ext.commands import Cog
 
 from secretsantabot.bot import SantaBot
 from secretsantabot.core.exceptions import GuildNotConfiguredError
-from secretsantabot.services.discord_utils import get_participant_pfp
+from secretsantabot.services.discord_utils import (
+    get_participant_pfp,
+    send_to_announcements,
+)
 from secretsantabot.services.event_data import get_all_participants, get_mention
 from secretsantabot.services.event_management import (
     assign_participants,
-    configure_guild,
+    configure_guild, change_event_state,
 )
 from secretsantabot.ui.embeds import (
     AllAssignmentsListEmbed,
@@ -104,8 +108,6 @@ class EventManagement(Cog, name="event_management"):
         final_desc = ""
         all_pings_worked = True
 
-        await interaction.response.defer()
-
         for participant in participants.values():
             try:
                 channel = interaction.guild.get_channel(participant.channel_id)
@@ -129,10 +131,12 @@ class EventManagement(Cog, name="event_management"):
                 self.bot.logger.error(err)
             else:
                 final_desc += f"{get_mention(participant)} :white_check_mark:\n"
-        await interaction.followup.send(
+        await send_to_announcements(
+            self.bot.repository,
+            interaction,
             embed=TestPingsEmbed(
                 desc=final_desc.rstrip(), all_pings_worked=all_pings_worked
-            )
+            ),
         )
 
     @app_commands.command(
@@ -188,6 +192,29 @@ class EventManagement(Cog, name="event_management"):
                 embed=AllAssignmentsListEmbed(), ephemeral=private_response
             )
 
+        await send_to_announcements(
+            self.bot.repository,
+            interaction,
+            "All assignments generated! The secret santa event has now begun. If you are a participant please do not leave the server without first speaking to an event host. ",
+        )
+
+    @app_commands.command(
+        name="end_event",
+        description="Ends the active secret santa event.",
+    )
+    @app_commands.default_permissions(manage_roles=True)
+    @app_commands.guild_only()
+    async def end_event(
+        self,
+        interaction: discord.Interaction,
+        ) -> None:
+        assert interaction.guild_id is not None
+        
+        await interaction.response.send_message(
+                "Ending event...", ephemeral=True
+            )
+        await change_event_state(self.bot.repository, interaction.guild_id, EventState.REGISTRATION_OPEN)
+        await send_to_announcements(self.bot.repository, interaction,"The secret santa event is now over! Exchange gifts with your recipient if you haven't already.")
 
 async def setup(bot) -> None:
     await bot.add_cog(EventManagement(bot))

@@ -71,3 +71,20 @@ async def assign_participants(
     await save_guild(repository, guild)
 
     return assignments
+
+async def change_event_state(
+    repository: EventRepository, guild_id: int, state: EventState
+) -> None:
+
+    guild: GuildEvent | None = await get_guild(repository, guild_id)
+    if guild is None:
+        raise GuildNotConfiguredError()
+    
+    if guild.state == state == EventState.REGISTRATION_OPEN:
+        raise CommandError("Could not end event, no active event.")
+    elif guild.state == state == EventState.ACTIVE:
+        raise CommandError("Could not start event, there is already an active event.")
+    else:
+        guild.state = state
+
+    await save_guild(repository, guild)
