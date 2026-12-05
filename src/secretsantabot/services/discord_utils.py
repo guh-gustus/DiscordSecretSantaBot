@@ -1,8 +1,12 @@
-from secretsantabot.core.models import Participant
-from secretsantabot.bot import SantaBot
 from collections.abc import Mapping
 
 import discord
+from discord import Embed, Interaction, TextChannel
+
+from secretsantabot.bot import SantaBot
+from secretsantabot.core.models import Participant
+from secretsantabot.services.event_data import get_announcement_channel_id
+from secretsantabot.storage.repository import EventRepository
 
 
 async def create_participant_channel(
@@ -35,6 +39,7 @@ async def create_participant_channel(
         channel_name, overwrites=overwrites, category=channel_category
     )
 
+
 async def get_participant_pfp(
     bot: SantaBot,
     participant: Participant,
@@ -49,3 +54,26 @@ async def get_participant_pfp(
         participant.user_id
     )
     return user.display_avatar.url
+
+
+async def send_to_announcements(
+    repository: EventRepository,
+    interaction: Interaction,
+    content: str | None = None,
+    embed: Embed | None = None,
+):
+    assert interaction.guild is not None and interaction.guild_id is not None
+    announcements_channel_id = await get_announcement_channel_id(
+        repository, interaction.guild_id
+    )
+    assert announcements_channel_id is not None
+    announcements_channel = interaction.guild.get_channel(announcements_channel_id)
+    assert isinstance(announcements_channel, TextChannel)
+    if content is not None and embed is None:
+        await announcements_channel.send(content)
+    elif content is None and embed is not None:
+        await announcements_channel.send(embed=embed)
+    else:
+        raise ValueError(
+            "send_to_announcements takes exactly ONE of either content or embed."
+        )

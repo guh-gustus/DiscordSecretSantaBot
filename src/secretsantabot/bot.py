@@ -19,6 +19,7 @@ class SantaBot(commands.Bot):
         enabled_cogs: list[str],
         intents: discord.Intents,
         repository: EventRepository,
+        debug_guild_id: int|None = None
     ) -> None:
         """_summary_
 
@@ -38,6 +39,7 @@ class SantaBot(commands.Bot):
         self.logger = logger
         self.enabled_cogs = enabled_cogs
         self.repository = repository
+        self.debug_guild_id = debug_guild_id
 
     @override
     async def setup_hook(self) -> None:
@@ -54,6 +56,9 @@ class SantaBot(commands.Bot):
         """
         A helper function to cogs
         """
+        if self.debug_guild_id == None and "debug" in self.enabled_cogs:
+            self.logger.warning("Debug is enabled, but no Debug Guild ID. If this is unexpected, ensure you entered a valid guild id")
+        
         for cog in self.enabled_cogs:
             try:
                 await self.load_extension(f"secretsantabot.cogs.{cog}")

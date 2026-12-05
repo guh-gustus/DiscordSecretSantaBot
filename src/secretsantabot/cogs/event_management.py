@@ -34,8 +34,8 @@ class EventManagement(Cog, name="event_management"):
         self.bot: SantaBot = bot
 
     @app_commands.command(
-        name="setup_secret_santa",
-        description="Set the role assigned to participants & optionally, "
+        name="configure_server",
+        description="Set required roles, channels, & optionally, "
         "the category for private channels.",
     )
     @app_commands.default_permissions(manage_roles=True)
@@ -44,6 +44,7 @@ class EventManagement(Cog, name="event_management"):
         self,
         interaction: discord.Interaction,
         role: discord.Role,
+        announcement_channel: discord.TextChannel,
         channel_category: discord.CategoryChannel | None = None,
     ) -> None:
         """
@@ -65,6 +66,7 @@ class EventManagement(Cog, name="event_management"):
             self.bot.repository,
             interaction.guild_id,
             role.id,
+            announcement_channel.id,
             None if channel_category is None else channel_category.id,
         )
 
@@ -74,7 +76,10 @@ class EventManagement(Cog, name="event_management"):
             else f"\nChannel Category Set: {channel_category.name}"
         )
         await interaction.followup.send(
-            f"Participant Role Set: {role.mention}" + channel_cat_reply, ephemeral=True
+            f"Participant Role Set: {role.mention}"
+            f"\nAnonuncement Channel Set: {announcement_channel.jump_url}"
+            f"\n{channel_cat_reply}",
+            ephemeral=True,
         )
 
     @app_commands.command(
