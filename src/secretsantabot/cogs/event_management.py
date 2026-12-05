@@ -17,7 +17,7 @@ from secretsantabot.ui.embeds import (
 )
 
 
-class Hosts(Cog, name="hosts"):
+class EventManagement(Cog, name="event_management"):
     """
     A cog that manages commands for event hosts, including
     configuring participant roles and channel categories, testing private channel pings, and creating Secret Santa assignments.
@@ -185,4 +185,4 @@ class Hosts(Cog, name="hosts"):
 
 
 async def setup(bot) -> None:
-    await bot.add_cog(Hosts(bot))
+    await bot.add_cog(EventManagement(bot))

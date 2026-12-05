@@ -16,7 +16,7 @@ def main() -> None:
 
     ENABLED_COGS = [
         "error_handler",
-        "hosts",
+        "event_management",
         "communication",
         "registration"
     ]
