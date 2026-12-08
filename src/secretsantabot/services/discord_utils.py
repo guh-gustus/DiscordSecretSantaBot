@@ -1,7 +1,8 @@
 from collections.abc import Mapping
 
 import discord
-from discord import Embed, Interaction, TextChannel
+from discord import Interaction, TextChannel
+from discord.ui import LayoutView
 
 from secretsantabot.bot import SantaBot
 from secretsantabot.core.models import Participant
@@ -60,7 +61,7 @@ async def send_to_announcements(
     repository: EventRepository,
     interaction: Interaction,
     content: str | None = None,
-    embed: Embed | None = None,
+    view: LayoutView | None = None,
 ):
     assert interaction.guild is not None and interaction.guild_id is not None
     announcements_channel_id = await get_announcement_channel_id(
@@ -69,11 +70,29 @@ async def send_to_announcements(
     assert announcements_channel_id is not None
     announcements_channel = interaction.guild.get_channel(announcements_channel_id)
     assert isinstance(announcements_channel, TextChannel)
-    if content is not None and embed is None:
+    if content is not None and view is None:
         await announcements_channel.send(content)
-    elif content is None and embed is not None:
-        await announcements_channel.send(embed=embed)
+    elif content is None and view is not None:
+        await announcements_channel.send(view=view)
     else:
         raise ValueError(
-            "send_to_announcements takes exactly ONE of either content or embed."
+            "send_to_announcements takes exactly ONE of either content or view."
+        )
+
+async def send_to_private_channel(
+    participant: Participant,
+    interaction: Interaction,
+    content: str | None = None,
+    view: LayoutView | None = None,
+):
+    assert interaction.guild is not None and interaction.guild_id is not None
+    private_channel = interaction.guild.get_channel(participant.channel_id)
+    assert isinstance(private_channel, TextChannel)
+    if content is not None and view is None:
+        await private_channel.send(content)
+    elif content is None and view is not None:
+        await private_channel.send(view=view)
+    else:
+        raise ValueError(
+            "send_to_private_channel takes exactly ONE of either content or view."
         )

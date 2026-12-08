@@ -1,10 +1,10 @@
-from secretsantabot.core.models import EventState
 import discord
 from discord import TextChannel, app_commands
 from discord.ext.commands import Cog
 
 from secretsantabot.bot import SantaBot
 from secretsantabot.core.exceptions import GuildNotConfiguredError
+from secretsantabot.core.models import EventState
 from secretsantabot.services.discord_utils import (
     get_participant_pfp,
     send_to_announcements,
@@ -12,13 +12,19 @@ from secretsantabot.services.discord_utils import (
 from secretsantabot.services.event_data import get_all_participants, get_mention
 from secretsantabot.services.event_management import (
     assign_participants,
-    configure_guild, change_event_state,
+    change_event_state,
+    configure_guild,
 )
-from secretsantabot.ui.embeds import (
-    AllAssignmentsListEmbed,
-    AssignmentEmbed,
-    TestPingsEmbed,
+from secretsantabot.ui.announcement_views import (
+    build_event_end_view,
+    build_event_start_view,
 )
+from secretsantabot.ui.host_views import (
+    build_assignment_list_view,
+    build_config_view,
+    build_test_pings_view,
+)
+from secretsantabot.ui.participant_views import build_assignment_view
 
 
 class EventManagement(Cog, name="event_management"):
@@ -74,15 +80,12 @@ class EventManagement(Cog, name="event_management"):
             None if channel_category is None else channel_category.id,
         )
 
-        channel_cat_reply = (
-            ""
-            if channel_category is None
-            else f"\nChannel Category Set: {channel_category.name}"
-        )
         await interaction.followup.send(
-            f"Participant Role Set: {role.mention}"
-            f"\nAnonuncement Channel Set: {announcement_channel.jump_url}"
-            f"\n{channel_cat_reply}",
+            view=build_config_view(
+                role.mention,
+                announcement_channel.jump_url,
+                None if channel_category is None else channel_category.name,
+            ),
             ephemeral=True,
         )
 
@@ -134,7 +137,7 @@ class EventManagement(Cog, name="event_management"):
         await send_to_announcements(
             self.bot.repository,
             interaction,
-            embed=TestPingsEmbed(
+            view=build_test_pings_view(
                 desc=final_desc.rstrip(), all_pings_worked=all_pings_worked
             ),
         )
@@ -172,11 +175,15 @@ class EventManagement(Cog, name="event_management"):
             self.bot.repository, interaction.guild_id
         )
 
+        guild = await change_event_state(
+            self.bot.repository, interaction.guild_id, EventState.ACTIVE
+        )
+
         for santa, recipient in assignments:
             santa_channel = interaction.guild.get_channel(santa.channel_id)
             assert type(santa_channel) is TextChannel
             await santa_channel.send(
-                embed=AssignmentEmbed(
+                view=build_assignment_view(
                     recipient,
                     await get_participant_pfp(self.bot, recipient, interaction.guild),
                 )
@@ -184,18 +191,18 @@ class EventManagement(Cog, name="event_management"):
 
         if show_assignments:
             await interaction.followup.send(
-                embed=AllAssignmentsListEmbed(assignments),
+                view=build_assignment_list_view(assignments),
                 ephemeral=private_response,
             )
         else:
             await interaction.followup.send(
-                embed=AllAssignmentsListEmbed(), ephemeral=private_response
+                view=build_assignment_list_view(), ephemeral=private_response
             )
 
         await send_to_announcements(
             self.bot.repository,
             interaction,
-            "All assignments generated! The secret santa event has now begun. If you are a participant please do not leave the server without first speaking to an event host. ",
+            view=build_event_start_view(guild.participant_role_id),
         )
 
     @app_commands.command(
@@ -207,14 +214,19 @@ class EventManagement(Cog, name="event_management"):
     async def end_event(
         self,
         interaction: discord.Interaction,
-        ) -> None:
+    ) -> None:
         assert interaction.guild_id is not None
-        
-        await interaction.response.send_message(
-                "Ending event...", ephemeral=True
-            )
-        await change_event_state(self.bot.repository, interaction.guild_id, EventState.REGISTRATION_OPEN)
-        await send_to_announcements(self.bot.repository, interaction,"The secret santa event is now over! Exchange gifts with your recipient if you haven't already.")
+
+        await interaction.response.send_message("Ending event...", ephemeral=True)
+        guild = await change_event_state(
+            self.bot.repository, interaction.guild_id, EventState.REGISTRATION_OPEN
+        )
+        await send_to_announcements(
+            self.bot.repository,
+            interaction,
+            view=build_event_end_view(guild.participant_role_id),
+        )
+
 
 async def setup(bot) -> None:
     await bot.add_cog(EventManagement(bot))

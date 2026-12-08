@@ -66,15 +66,13 @@ async def assign_participants(
             (guild.participants[current_id], guild.participants[recipient_id])
         )
 
-    guild.state = EventState.ACTIVE
-
     await save_guild(repository, guild)
 
     return assignments
 
 async def change_event_state(
     repository: EventRepository, guild_id: int, state: EventState
-) -> None:
+) -> GuildEvent:
 
     guild: GuildEvent | None = await get_guild(repository, guild_id)
     if guild is None:
@@ -88,3 +86,5 @@ async def change_event_state(
         guild.state = state
 
     await save_guild(repository, guild)
+    
+    return guild

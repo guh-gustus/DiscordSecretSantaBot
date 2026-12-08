@@ -8,6 +8,6 @@
 - [] Handle assertions better
 - [] Additional Features
     - [] Date system with reminders, integrate with state machine
-    - [] Modal windows for text input on requests, asks, and responds
-    - [] Upgrade embeds
+    - [x] Modal windows for text input on requests, asks, and responds
+    - [x] Upgrade embeds
     - [x] Add a way to conclude the event

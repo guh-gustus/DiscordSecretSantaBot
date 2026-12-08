@@ -4,7 +4,7 @@ from discord.ext import commands
 
 from secretsantabot.bot import SantaBot
 from secretsantabot.core.exceptions import CommandError, EventError
-from secretsantabot.ui.embeds import ErrorEmbed
+from secretsantabot.ui.utility_views import build_error_view
 
 
 class ErrorHandler(commands.Cog, name="error_handler"):
@@ -56,11 +56,11 @@ class ErrorHandler(commands.Cog, name="error_handler"):
     async def _send_error(
         self, interaction: discord.Interaction, message: str
     ) -> None:
-        embed = ErrorEmbed(message)
+        view = build_error_view(message)
         if interaction.response.is_done():
-            await interaction.followup.send(embed=embed, ephemeral=True)
+            await interaction.followup.send(view=view, ephemeral=True)
         else:
-            await interaction.response.send_message(embed=embed, ephemeral=True)
+            await interaction.response.send_message(view=view, ephemeral=True)
 
 
 async def setup(bot: SantaBot) -> None:
