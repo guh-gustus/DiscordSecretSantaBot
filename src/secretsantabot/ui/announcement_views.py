@@ -4,6 +4,13 @@ from secretsantabot.ui.components import RulesContainer
 
 
 def build_event_start_view(participant_role_id: int) -> LayoutView:
+    """Build the announcement view notifying participants that the event has started.
+
+    :param participant_role_id: Discord role ID pinged in the announcement.
+    :type participant_role_id: int
+    :return: Announcement view including the Secret Santa rules container.
+    :rtype: LayoutView
+    """
     view = LayoutView()
     view.add_item(
     TextDisplay(
@@ -14,6 +21,13 @@ def build_event_start_view(participant_role_id: int) -> LayoutView:
     return view
 
 def build_event_end_view(participant_role_id: int) -> LayoutView:
+    """Build the announcement view notifying participants that the event has ended.
+
+    :param participant_role_id: Discord role ID pinged in the announcement.
+    :type participant_role_id: int
+    :return: Announcement view marking the end of the event.
+    :rtype: LayoutView
+    """
     view = LayoutView()
     view.add_item(
     TextDisplay(

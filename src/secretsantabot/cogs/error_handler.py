@@ -11,11 +11,17 @@ class ErrorHandler(commands.Cog, name="error_handler"):
     """Global error handler for application commands."""
 
     def __init__(self, bot: SantaBot) -> None:
+        """Register the global application command error handler on the bot's command tree.
+
+        :param bot: The bot instance whose command tree error handler is wrapped.
+        :type bot: SantaBot
+        """
         self.bot = bot
         self._old_tree_error = bot.tree.on_error
         bot.tree.on_error = self.on_app_command_error
 
     async def cog_unload(self) -> None:
+        """Restore the previous command tree error handler when the cog is unloaded."""
         self.bot.tree.on_error = self._old_tree_error
 
     async def on_app_command_error(
@@ -23,6 +29,16 @@ class ErrorHandler(commands.Cog, name="error_handler"):
         interaction: discord.Interaction,
         error: app_commands.AppCommandError,
     ) -> None:
+        """Handle errors raised during application command invocation.
+
+        Unwraps ``CommandInvokeError``, sends expected rule and event errors to the user
+        ephemerally, and logs unexpected exceptions before sending a generic failure message.
+
+        :param interaction: Interaction for the failed application command.
+        :type interaction: discord.Interaction
+        :param error: Error raised by the command tree.
+        :type error: app_commands.AppCommandError
+        """
         # Unwrap CommandInvokeError to expose your underlying domain exceptions
         original = getattr(error, "original", error)
 
@@ -56,6 +72,13 @@ class ErrorHandler(commands.Cog, name="error_handler"):
     async def _send_error(
         self, interaction: discord.Interaction, message: str
     ) -> None:
+        """Send an ephemeral error view to the interaction via response or followup.
+
+        :param interaction: Interaction to respond to.
+        :type interaction: discord.Interaction
+        :param message: Error message to display.
+        :type message: str
+        """
         view = build_error_view(message)
         if interaction.response.is_done():
             await interaction.followup.send(view=view, ephemeral=True)
@@ -64,4 +87,9 @@ class ErrorHandler(commands.Cog, name="error_handler"):
 
 
 async def setup(bot: SantaBot) -> None:
+    """Register the ErrorHandler cog with the bot.
+
+    :param bot: The bot instance to add the cog to.
+    :type bot: SantaBot
+    """
     await bot.add_cog(ErrorHandler(bot))

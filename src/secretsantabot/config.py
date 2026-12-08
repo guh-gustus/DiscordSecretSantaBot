@@ -6,6 +6,8 @@ from sqlalchemy import URL
 
 @dataclass(frozen=True)
 class BotConfig:
+    """Immutable configuration settings loaded from environment variables."""
+
     bot_token: str
     db_url:URL
     debug:bool
@@ -13,6 +15,12 @@ class BotConfig:
 
     @classmethod
     def from_env(cls) -> "BotConfig":
+        """Build a ``BotConfig`` instance from process environment variables.
+
+        :return: Parsed bot configuration.
+        :rtype: BotConfig
+        :raises RuntimeError: If the ``BOT_TOKEN`` environment variable is missing or empty.
+        """
         token = os.environ.get("BOT_TOKEN")
         if not token:
             raise RuntimeError("BOT_TOKEN environment variable is required.")

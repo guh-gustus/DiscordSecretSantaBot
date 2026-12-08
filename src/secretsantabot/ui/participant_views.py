@@ -10,6 +10,15 @@ from secretsantabot.ui.utility_views import build_info_view
 def build_assignment_view(
     recipient: Participant, pfp_url: str
 ) -> LayoutView:
+    """Build the private assignment view revealing a Secret Santa's recipient and request.
+
+    :param recipient: The assigned recipient participant.
+    :type recipient: Participant
+    :param pfp_url: Display avatar URL for the recipient.
+    :type pfp_url: str
+    :return: LayoutView containing the spoilered recipient card and event rules.
+    :rtype: LayoutView
+    """
     view = LayoutView()
 
     view.add_item(
@@ -44,6 +53,11 @@ def build_assignment_view(
 
 
 def build_withdraw_view() -> LayoutView:
+    """Build the confirmation view shown when a participant withdraws from the event.
+
+    :return: LayoutView confirming withdrawal.
+    :rtype: LayoutView
+    """
     view = LayoutView()
     view.add_item(
         InfoContainer(
@@ -56,6 +70,13 @@ def build_withdraw_view() -> LayoutView:
 
 
 def build_signup_view(channel_jump_url: str) -> LayoutView:
+    """Build the confirmation view shown when a participant signs up for the event.
+
+    :param channel_jump_url: Jump URL to the participant's new private channel.
+    :type channel_jump_url: str
+    :return: LayoutView confirming registration with a link to the private channel.
+    :rtype: LayoutView
+    """
     view = LayoutView()
     signup_container = InfoContainer(
         title="Sign Up Successful",
@@ -71,4 +92,13 @@ def build_signup_view(channel_jump_url: str) -> LayoutView:
 def build_communication_view(
     salutation: str, communication: str
 ) -> LayoutView:
+    """Build a view displaying an anonymous Secret Santa message.
+
+    :param salutation: Heading describing the message sender or context.
+    :type salutation: str
+    :param communication: Body text of the message or request.
+    :type communication: str
+    :return: LayoutView formatted with the salutation and message body.
+    :rtype: LayoutView
+    """
     return build_info_view(salutation, communication)

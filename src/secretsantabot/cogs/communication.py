@@ -15,13 +15,12 @@ from secretsantabot.services.event_data import (
 from secretsantabot.ui.participant_views import build_communication_view
 
 class Communication(Cog, name="communication"):
-    """A cog that handles communication between santas & their recipients"""
+    """A cog that handles communication between Secret Santas and their recipients."""
 
     def __init__(self, bot: SantaBot) -> None:
-        """
-        Initalizes the cog.
+        """Initialize the cog.
 
-        :param bot: The bot in which this cog belongs to.
+        :param bot: The bot instance this cog belongs to.
         :type bot: SantaBot
         """
 
@@ -32,7 +31,14 @@ class Communication(Cog, name="communication"):
     )
     @app_commands.guild_only()
     async def request(self, interaction: Interaction) -> None:
-        
+        """Prompt the participant with a modal to submit or update their gift request.
+
+        Saves the request, posts it to the participant's private channel, and forwards
+        the update to their Secret Santa if the event is active.
+
+        :param interaction: The slash command interaction.
+        :type interaction: Interaction
+        """
         assert interaction.guild_id is not None
         guild = await get_guild(self.bot.repository, interaction.guild_id)
         assert guild is not None
@@ -67,7 +73,13 @@ class Communication(Cog, name="communication"):
     )
     @app_commands.guild_only()
     async def ask(self, interaction: Interaction):
+        """Open a modal to anonymously ask the caller's assigned recipient a question.
 
+        :param interaction: The slash command interaction.
+        :type interaction: Interaction
+        :raises CommandError: If there is no active event or the caller is not a participant.
+        :raises EventError: If the caller has no assigned recipient.
+        """
         assert interaction.guild_id is not None and interaction.guild is not None
         
         guild = await get_guild(self.bot.repository, interaction.guild_id)        
@@ -97,6 +109,15 @@ class Communication(Cog, name="communication"):
     )
     @app_commands.guild_only()
     async def respond(self, interaction: Interaction, response: str):
+        """Open a modal to anonymously send a message to the caller's Secret Santa.
+
+        :param interaction: The slash command interaction.
+        :type interaction: Interaction
+        :param response: Unused command parameter; the message text is collected from the modal.
+        :type response: str
+        :raises CommandError: If there is no active event or the caller is not a participant.
+        :raises EventError: If the caller has no assigned Secret Santa.
+        """
         assert interaction.guild_id is not None and interaction.guild is not None
         
         guild = await get_guild(self.bot.repository, interaction.guild_id)        
@@ -122,4 +143,9 @@ class Communication(Cog, name="communication"):
 
 
 async def setup(bot) -> None:
+    """Register the Communication cog with the bot.
+
+    :param bot: The bot instance to add the cog to.
+    :type bot: SantaBot
+    """
     await bot.add_cog(Communication(bot))

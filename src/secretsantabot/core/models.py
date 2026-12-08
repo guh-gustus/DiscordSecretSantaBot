@@ -6,10 +6,14 @@ from sqlmodel import BigInteger, Field, Relationship, SQLModel
 
 
 class EventState(Enum):
+    """Lifecycle states for a guild's Secret Santa event."""
+
     REGISTRATION_OPEN = auto()
     ACTIVE = auto()
 
 class GuildEvent(SQLModel, table=True):
+    """Database model storing a Discord guild's Secret Santa event configuration and participants."""
+
     guild_id: int = Field(primary_key=True, sa_type=BigInteger)
     participant_role_id: int = Field(sa_type=BigInteger)
     category_id: int | None = Field(sa_type=BigInteger, nullable=True)
@@ -29,6 +33,8 @@ class GuildEvent(SQLModel, table=True):
 
 
 class Participant(SQLModel, table=True):
+    """Database model representing a registered Secret Santa participant within a guild."""
+
     guild_id: int = Field(
         foreign_key="guildevent.guild_id", primary_key=True, sa_type=BigInteger
     )

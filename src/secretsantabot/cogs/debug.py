@@ -4,14 +4,24 @@ from secretsantabot.bot import SantaBot
 
 
 class Debug(commands.Cog, name="debug"):
-    """Global error handler for application commands."""
+    """Owner-only prefix commands for syncing application commands during debugging."""
 
     def __init__(self, bot: SantaBot) -> None:
+        """Initialize the cog.
+
+        :param bot: The bot instance this cog belongs to.
+        :type bot: SantaBot
+        """
         self.bot = bot
 
     @commands.command()
     @commands.is_owner()
     async def sync_all(self, ctx: commands.Context):
+        """Sync all application commands globally and report the result.
+
+        :param ctx: Prefix command invocation context.
+        :type ctx: commands.Context
+        """
         try:
             synced = await self.bot.tree.sync()
             await ctx.send(f"Synced {len(synced)} commands globally.")
@@ -21,6 +31,11 @@ class Debug(commands.Cog, name="debug"):
     @commands.command()
     @commands.is_owner()
     async def sync_debug_guild(self, ctx: commands.Context):
+        """Copy global application commands to the configured debug guild and sync them.
+
+        :param ctx: Prefix command invocation context.
+        :type ctx: commands.Context
+        """
         if self.bot.debug_guild_id is None:
             await ctx.send("No debug guild configured.")
             return
@@ -40,4 +55,9 @@ class Debug(commands.Cog, name="debug"):
             await ctx.send(f"Sync unsuccessful: {e}")
 
 async def setup(bot: SantaBot) -> None:
+    """Register the Debug cog with the bot.
+
+    :param bot: The bot instance to add the cog to.
+    :type bot: SantaBot
+    """
     await bot.add_cog(Debug(bot))

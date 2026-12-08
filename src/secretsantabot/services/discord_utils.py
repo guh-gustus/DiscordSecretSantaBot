@@ -15,16 +15,15 @@ async def create_participant_channel(
     guild: discord.Guild,
     channel_category: discord.CategoryChannel | None,
 ) -> discord.TextChannel:
-    """
-    A helper method which creates a private text channel for a participant
+    """Create a private text channel for a participant.
 
-    :param user: The user in which the channel is being created for
+    :param user: The user for whom the channel is being created.
     :type user: discord.User | discord.Member
-    :param guild: The guild in which the channel is being created in
+    :param guild: The guild in which the channel is created.
     :type guild: discord.Guild
-    :param channel_category: The category in which the channel is being created in, or no channel
+    :param channel_category: The category for the channel, or None for no category.
     :type channel_category: discord.CategoryChannel | None
-    :return: The private text channel
+    :return: The newly created private text channel.
     :rtype: discord.TextChannel
     """
 
@@ -46,6 +45,20 @@ async def get_participant_pfp(
     participant: Participant,
     guild: discord.Guild | None = None,
 ) -> str:
+    """Return the display avatar URL for a participant.
+
+    Checks ``guild`` member cache first when provided, then the bot's user cache,
+    falling back to fetching the user from Discord.
+
+    :param bot: The bot instance used for user lookup.
+    :type bot: SantaBot
+    :param participant: Participant whose avatar URL is requested.
+    :type participant: Participant
+    :param guild: Optional guild to check for a guild-specific avatar, defaults to None.
+    :type guild: discord.Guild | None, optional
+    :return: URL of the participant's display avatar.
+    :rtype: str
+    """
     if guild is not None:
         member = guild.get_member(participant.user_id)
         if member is not None:
@@ -63,6 +76,18 @@ async def send_to_announcements(
     content: str | None = None,
     view: LayoutView | None = None,
 ):
+    """Send a message or LayoutView to the guild's configured announcement channel.
+
+    :param repository: Repository used to look up the announcement channel ID.
+    :type repository: EventRepository
+    :param interaction: Guild interaction providing context.
+    :type interaction: Interaction
+    :param content: Plain text content to send, defaults to None.
+    :type content: str | None, optional
+    :param view: LayoutView to send, defaults to None.
+    :type view: LayoutView | None, optional
+    :raises ValueError: If neither or both of ``content`` and ``view`` are provided.
+    """
     assert interaction.guild is not None and interaction.guild_id is not None
     announcements_channel_id = await get_announcement_channel_id(
         repository, interaction.guild_id
@@ -85,6 +110,18 @@ async def send_to_private_channel(
     content: str | None = None,
     view: LayoutView | None = None,
 ):
+    """Send a message or LayoutView to a participant's private text channel.
+
+    :param participant: Target participant whose private channel receives the message.
+    :type participant: Participant
+    :param interaction: Guild interaction providing the guild to resolve the channel from.
+    :type interaction: Interaction
+    :param content: Plain text content to send, defaults to None.
+    :type content: str | None, optional
+    :param view: LayoutView to send, defaults to None.
+    :type view: LayoutView | None, optional
+    :raises ValueError: If neither or both of ``content`` and ``view`` are provided.
+    """
     assert interaction.guild is not None and interaction.guild_id is not None
     private_channel = interaction.guild.get_channel(participant.channel_id)
     assert isinstance(private_channel, TextChannel)

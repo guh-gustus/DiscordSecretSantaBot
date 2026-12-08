@@ -28,16 +28,14 @@ from secretsantabot.ui.participant_views import build_assignment_view
 
 
 class EventManagement(Cog, name="event_management"):
-    """
-    A cog that manages commands for event hosts, including
-    configuring participant roles and channel categories, testing private channel pings, and creating Secret Santa assignments.
+    """A cog that manages commands for event hosts, including configuring server settings,
+    testing private channel pings, creating Secret Santa assignments, and ending events.
     """
 
     def __init__(self, bot: SantaBot) -> None:
-        """
-        Initalizes the cog.
+        """Initialize the cog.
 
-        :param bot: The bot in which this cog belongs to.
+        :param bot: The bot instance this cog belongs to.
         :type bot: SantaBot
         """
 
@@ -57,16 +55,16 @@ class EventManagement(Cog, name="event_management"):
         announcement_channel: discord.TextChannel,
         channel_category: discord.CategoryChannel | None = None,
     ) -> None:
-        """
-        A hybrid command used to configure & prepare the bot for the server
+        """Configure the participant role, announcement channel, and optional private channel category.
 
-        :param ctx: The context in which the command was invoked
+        :param interaction: The slash command interaction.
         :type interaction: discord.Interaction
-        :param role: The role which will be given to future 'participants'
+        :param role: Role assigned to event participants.
         :type role: discord.Role
-        :param channel_category: The channel category in which participants' private channels will be created, defaults to None
+        :param announcement_channel: Text channel where event announcements are posted.
+        :type announcement_channel: discord.TextChannel
+        :param channel_category: Category where participant private channels are created, defaults to None.
         :type channel_category: discord.CategoryChannel | None, optional
-        :return: None
         """
         assert interaction.guild_id is not None
 
@@ -96,11 +94,14 @@ class EventManagement(Cog, name="event_management"):
     @app_commands.default_permissions(manage_roles=True)
     @app_commands.guild_only()
     async def test_pings(self, interaction: discord.Interaction) -> None:
-        """
-        A command which attempts to ping all participants in their private channels, and reports all succeses and failures.
+        """Attempt to ping every participant in their private channel and post the results.
 
-        :param ctx: The context in which the command was invoked
+        Sends a test message to each registered participant's private channel and posts
+        a summary view to the configured announcement channel.
+
+        :param interaction: The slash command interaction.
         :type interaction: discord.Interaction
+        :raises GuildNotConfiguredError: If the server has not been configured.
         """
         assert interaction.guild_id is not None and interaction.guild is not None
         participants = await get_all_participants(
@@ -154,16 +155,17 @@ class EventManagement(Cog, name="event_management"):
         show_assignments: bool = True,
         private_response: bool = True,
     ) -> None:
-        """
-        A command which assigns every participant a secret santa, sends
-        them an embed in their private channel. Then optionally responds
-        to the context with a summary.
+        """Assign each participant a Secret Santa, start the event, and notify everyone.
 
-        :param ctx: The context in which the command was invoked
+        Generates paired assignments, transitions the event state to ``EventState.ACTIVE``,
+        sends each Santa their recipient view in their private channel, replies with a
+        summary view, and posts an event-start announcement.
+
+        :param interaction: The slash command interaction.
         :type interaction: discord.Interaction
-        :param show_assignments: Whether or not the response shows users' assignments, defaults to True
+        :param show_assignments: Whether the reply includes the full assignment list, defaults to True.
         :type show_assignments: bool, optional
-        :param private_response: Whether or not the response is ephemeral assignments defaults to True
+        :param private_response: Whether the reply is ephemeral, defaults to True.
         :type private_response: bool, optional
         """
 
@@ -215,6 +217,11 @@ class EventManagement(Cog, name="event_management"):
         self,
         interaction: discord.Interaction,
     ) -> None:
+        """End the active event, reopen registration state, and post an end announcement.
+
+        :param interaction: The slash command interaction.
+        :type interaction: discord.Interaction
+        """
         assert interaction.guild_id is not None
 
         await interaction.response.send_message("Ending event...", ephemeral=True)
@@ -229,4 +236,9 @@ class EventManagement(Cog, name="event_management"):
 
 
 async def setup(bot) -> None:
+    """Register the EventManagement cog with the bot.
+
+    :param bot: The bot instance to add the cog to.
+    :type bot: SantaBot
+    """
     await bot.add_cog(EventManagement(bot))

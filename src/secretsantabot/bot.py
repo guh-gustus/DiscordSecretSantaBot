@@ -21,14 +21,18 @@ class SantaBot(commands.Bot):
         repository: EventRepository,
         debug_guild_id: int|None = None
     ) -> None:
-        """_summary_
+        """Initialize the Secret Santa bot instance.
 
-        :param logger: The logger in which messages will be logged to
+        :param logger: The logger used to record bot status and diagnostic messages.
         :type logger: logging.Logger
-        :param data_path: The path to a json data file.
-        :type data_path: str
-        :param enabled_cogs: A list of the names of cogs to be enabled & utilized.
+        :param enabled_cogs: Names of cog modules under ``secretsantabot.cogs`` to load at startup.
         :type enabled_cogs: list[str]
+        :param intents: Discord gateway intents configured for the bot.
+        :type intents: discord.Intents
+        :param repository: Repository used to persist and retrieve guild event data.
+        :type repository: EventRepository
+        :param debug_guild_id: Optional guild ID for syncing commands in debug mode, defaults to None.
+        :type debug_guild_id: int | None, optional
         """
         super().__init__(
             command_prefix=commands.when_mentioned,
@@ -43,9 +47,7 @@ class SantaBot(commands.Bot):
 
     @override
     async def setup_hook(self) -> None:
-        """
-        A helper function to cogs & sets up hook. Also logs info about the bot.
-        """
+        """Load enabled cogs and log bot, Python, and discord.py startup information."""
         await self.load_cogs()
         self.logger.info(f"Logged in as: {self.user.name}")
         self.logger.info(
@@ -53,9 +55,7 @@ class SantaBot(commands.Bot):
         )
 
     async def load_cogs(self) -> None:
-        """
-        A helper function to cogs
-        """
+        """Load each cog listed in ``self.enabled_cogs`` and warn if debug mode lacks a guild ID."""
         if self.debug_guild_id == None and "debug" in self.enabled_cogs:
             self.logger.warning("Debug is enabled, but no Debug Guild ID. If this is unexpected, ensure you entered a valid guild id")
         

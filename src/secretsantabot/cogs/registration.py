@@ -15,13 +15,12 @@ from secretsantabot.ui.participant_views import build_signup_view, build_withdra
 
 
 class Registration(Cog, name="registration"):
-    """A cog that handles commands related to registration for a secret santa event"""
+    """A cog that handles commands related to registration for a secret santa event."""
 
     def __init__(self, bot: SantaBot) -> None:
-        """
-        Initalizes the cog.
+        """Initialize the cog.
 
-        :param bot: The bot in which this cog belongs to.
+        :param bot: The bot instance this cog belongs to.
         :type bot: SantaBot
         """
 
@@ -30,12 +29,12 @@ class Registration(Cog, name="registration"):
     @app_commands.command(name="signup", description="Sign up for the next event.")
     @app_commands.guild_only()
     async def signup(self, interaction: Interaction) -> None:
-        """
-        A command which gives the user the participant role, and creates their private channel
+        """Sign the caller up for the event, assign their participant role, and create a private channel.
 
-        :param ctx: The context in which the command was invoked.
-        :type ctx: Context
-        :raises discord.ext.commands.UserInputError: If the user already has the participant role
+        :param interaction: The slash command interaction.
+        :type interaction: Interaction
+        :raises GuildNotConfiguredError: If the server or its participant role is not configured.
+        :raises CommandError: If the caller is already signed up or registration is not open.
         """
         assert (
             isinstance(interaction.user, discord.Member)
@@ -88,12 +87,12 @@ class Registration(Cog, name="registration"):
     @app_commands.command(name="withdraw", description="Withdraw from the next event.")
     @app_commands.guild_only()
     async def withdraw(self, interaction: Interaction) -> None:
-        """
-        Removes the participant role from the user, if they have it, and deletes their private channel, if it exists.
+        """Withdraw the caller from the event, remove their role, and delete their private channel.
 
-        :param ctx: The context in which the command was invoked
-        :type ctx: Context
-        :raises discord.ext.commands.UserInputError: If the user does not have the participant role, and their UID is not saved
+        :param interaction: The slash command interaction.
+        :type interaction: Interaction
+        :raises GuildNotConfiguredError: If the server or its participant role is not configured.
+        :raises CommandError: If registration is not open or the caller is not registered.
         """
         assert (
             isinstance(interaction.user, discord.Member)
@@ -125,12 +124,29 @@ class Registration(Cog, name="registration"):
 
 
 async def setup(bot) -> None:
+    """Register the Registration cog with the bot.
+
+    :param bot: The bot instance to add the cog to.
+    :type bot: SantaBot
+    """
     await bot.add_cog(Registration(bot))
 
 
 def _parse_participant_role(
     member: Member, guild_event: GuildEvent | None, interaction_guild: Guild
 ) -> Role:
+    """Resolve the guild's configured participant role from Discord.
+
+    :param member: Unused member parameter from the calling interaction.
+    :type member: Member
+    :param guild_event: Stored guild event configuration, or None if unconfigured.
+    :type guild_event: GuildEvent | None
+    :param interaction_guild: Discord guild to look up the role in.
+    :type interaction_guild: Guild
+    :return: Configured participant role.
+    :rtype: Role
+    :raises GuildNotConfiguredError: If the guild event or role is missing.
+    """
     if guild_event is None or guild_event.participant_role_id is None:
         raise GuildNotConfiguredError()
     role = interaction_guild.get_role(guild_event.participant_role_id)
