@@ -4,6 +4,8 @@ from discord.ui import Container, TextDisplay
 
 
 class Colors(IntEnum):
+    """Hex color constants used for Discord UI container accents."""
+
     RED = 0xf52565
     GREEN = 0x58c482
     BLUE = 0x346eeb
@@ -14,12 +16,23 @@ class Colors(IntEnum):
 
 
 class InfoContainer(Container):
+    """Reusable Discord UI container displaying a titled informational block."""
+
     def __init__(self, title:str, info:str):
+        """Initialize the container with a title heading and body text.
+
+        :param title: Heading text displayed at the top of the container.
+        :type title: str
+        :param info: Body text displayed below the heading.
+        :type info: str
+        """
         super().__init__(accent_colour=Colors.INFO)
         self.add_item(TextDisplay(f"## {title}"))
         self.add_item(TextDisplay(info))
 
 class RulesContainer(InfoContainer):
+    """Informational container pre-populated with the Secret Santa rules."""
+
     RULES_TITLE = "How Secret Santa Works:"
     RULES_TEXT = (
         "- You will be giving this person a gift. They don't know you're their santa\n"
@@ -33,5 +46,6 @@ class RulesContainer(InfoContainer):
         "# HAVE FUN!"
     )
     def __init__(self):
+        """Initialize the container with the default rules title and body text."""
         super().__init__(self.RULES_TITLE, self.RULES_TEXT)
 

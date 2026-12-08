@@ -19,6 +19,20 @@ async def configure_guild(
     announcement_channel_id: int,
     category_id: int | None = None,
 ) -> None:
+    """Create or update a guild's Secret Santa configuration and save it.
+
+    :param repository: Event repository instance.
+    :type repository: EventRepository
+    :param guild_id: Discord guild ID.
+    :type guild_id: int
+    :param role_id: Discord role ID assigned to participants.
+    :type role_id: int
+    :param announcement_channel_id: Discord text channel ID for event announcements.
+    :type announcement_channel_id: int
+    :param category_id: Optional channel category ID for participant private channels, defaults to None.
+    :type category_id: int | None, optional
+    :raises CommandError: If the guild currently has an active event.
+    """
     current_guild: GuildEvent | None = await get_guild(repository, guild_id)
 
     if current_guild is None:
@@ -47,7 +61,20 @@ async def configure_guild(
 async def assign_participants(
     repository: EventRepository, guild_id: int
 ) -> list[tuple[Participant, Participant]]:
+    """Randomly pair all registered participants in a single cycle and save assignments.
 
+    Each participant is assigned exactly one recipient and one Secret Santa, with no
+    self-assignments.
+
+    :param repository: Event repository instance.
+    :type repository: EventRepository
+    :param guild_id: Discord guild ID.
+    :type guild_id: int
+    :return: List of ``(santa, recipient)`` participant pairs.
+    :rtype: list[tuple[Participant, Participant]]
+    :raises GuildNotConfiguredError: If the guild has not been configured.
+    :raises CommandError: If fewer than 2 participants are registered.
+    """
     assignments: list[tuple[Participant, Participant]] = []
     guild: GuildEvent | None = await get_guild(repository, guild_id)
     if guild is None:
@@ -73,7 +100,19 @@ async def assign_participants(
 async def change_event_state(
     repository: EventRepository, guild_id: int, state: EventState
 ) -> GuildEvent:
+    """Transition a configured guild's event to a new state and save it.
 
+    :param repository: Event repository instance.
+    :type repository: EventRepository
+    :param guild_id: Discord guild ID.
+    :type guild_id: int
+    :param state: Target event state.
+    :type state: EventState
+    :return: Updated guild event record.
+    :rtype: GuildEvent
+    :raises GuildNotConfiguredError: If the guild has not been configured.
+    :raises CommandError: If the event is already in ``state``.
+    """
     guild: GuildEvent | None = await get_guild(repository, guild_id)
     if guild is None:
         raise GuildNotConfiguredError()

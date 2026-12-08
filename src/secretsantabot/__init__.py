@@ -14,6 +14,7 @@ ENABLED_COGS = ["error_handler", "event_management", "communication", "registrat
 
 
 def main() -> None:
+    """Load configuration, initialize logging and storage, and start the bot."""
     config = BotConfig.from_env()
 
     discord.VoiceClient.warn_nacl = False
