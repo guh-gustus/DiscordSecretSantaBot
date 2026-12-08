@@ -1,10 +1,7 @@
-import discord
-from discord import app_commands
 from discord.ext import commands
 
 from secretsantabot.bot import SantaBot
-from secretsantabot.core.exceptions import CommandError, EventError
-from secretsantabot.ui.embeds import ErrorEmbed
+
 
 class Debug(commands.Cog, name="debug"):
     """Global error handler for application commands."""

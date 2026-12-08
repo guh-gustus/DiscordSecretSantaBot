@@ -11,7 +11,7 @@ from secretsantabot.services.registration import (
     register_participant,
     unregister_participant,
 )
-from secretsantabot.ui.embeds import SignUpEmbed, WithdrawEmbed
+from secretsantabot.ui.participant_views import build_signup_view, build_withdraw_view
 
 
 class Registration(Cog, name="registration"):
@@ -70,12 +70,19 @@ class Registration(Cog, name="registration"):
             interaction.user, interaction.guild, channel_category
         )
 
-        register_participant(guild, Participant(guild_id=guild.guild_id, user_id=interaction.user.id, channel_id=channel.id))
+        register_participant(
+            guild,
+            Participant(
+                guild_id=guild.guild_id,
+                user_id=interaction.user.id,
+                channel_id=channel.id,
+            ),
+        )
 
         await save_guild(self.bot.repository, guild)
 
         await interaction.followup.send(
-            embed=SignUpEmbed(channel.jump_url), ephemeral=True
+            view=build_signup_view(channel.jump_url), ephemeral=True
         )
 
     @app_commands.command(name="withdraw", description="Withdraw from the next event.")
@@ -100,7 +107,7 @@ class Registration(Cog, name="registration"):
         guild = await get_guild(self.bot.repository, interaction.guild_id)
         role = _parse_participant_role(interaction.user, guild, interaction.guild)
         assert guild is not None
-        
+
         participant = unregister_participant(guild, interaction.user.id)
 
         await interaction.user.remove_roles(role)
@@ -114,7 +121,7 @@ class Registration(Cog, name="registration"):
 
         await save_guild(self.bot.repository, guild)
 
-        await interaction.followup.send(embed=WithdrawEmbed(), ephemeral=True)
+        await interaction.followup.send(view=build_withdraw_view(), ephemeral=True)
 
 
 async def setup(bot) -> None:
