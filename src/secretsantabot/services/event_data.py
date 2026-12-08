@@ -1,6 +1,6 @@
-from secretsantabot.core.models import GuildEvent, Participant, EventState
-from secretsantabot.storage.repository import EventRepository
 from secretsantabot.core.exceptions import CommandError, GuildNotConfiguredError
+from secretsantabot.core.models import EventState, GuildEvent, Participant
+from secretsantabot.storage.repository import EventRepository
 
 
 async def get_guild(
@@ -65,3 +65,10 @@ async def get_santa(
     santa_id = guild.participants[participant_id].santa_id
     assert santa_id is not None
     return guild.participants[santa_id]
+
+async def get_announcement_channel_id(
+    repository: EventRepository,
+    guild_id: int,
+) -> int | None:
+    guild = await repository.get(guild_id)
+    return None if guild is None else guild.announcement_channel_id

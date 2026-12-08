@@ -2,7 +2,7 @@ import logging
 from random import shuffle
 
 from secretsantabot.core.exceptions import CommandError, GuildNotConfiguredError
-from secretsantabot.core.models import GuildEvent, Participant, EventState
+from secretsantabot.core.models import EventState, GuildEvent, Participant
 from secretsantabot.services.event_data import (
     get_guild,
     save_guild,
@@ -16,6 +16,7 @@ async def configure_guild(
     repository: EventRepository,
     guild_id: int,
     role_id: int,
+    announcement_channel_id: int,
     category_id: int | None = None,
 ) -> None:
     current_guild: GuildEvent | None = await get_guild(repository, guild_id)
@@ -23,13 +24,20 @@ async def configure_guild(
     if current_guild is None:
         logger.info(f"Configuring new guild: {guild_id}")
         current_guild = GuildEvent(
-            guild_id=guild_id, participant_role_id=role_id, category_id=category_id
+            guild_id=guild_id,
+            participant_role_id=role_id,
+            announcement_channel_id=announcement_channel_id,
+            category_id=category_id,
         )
+    elif current_guild.state == EventState.ACTIVE:
+        raise CommandError("Can't configure server during an active event!")
     else:
         current_guild.participant_role_id = role_id
+        current_guild.announcement_channel_id = announcement_channel_id
         current_guild.category_id = category_id
 
     logger.info(f"Guild {guild_id}, Participant Role: {role_id}")
+    logger.info(f"Guild {guild_id}, Announcement Channel: {announcement_channel_id}")
     if category_id is not None:
         logger.info(f"Guild {guild_id}, Channel Category: {category_id}")
 
@@ -57,9 +65,26 @@ async def assign_participants(
         assignments.append(
             (guild.participants[current_id], guild.participants[recipient_id])
         )
-    
+
     guild.state = EventState.ACTIVE
 
     await save_guild(repository, guild)
 
     return assignments
+
+async def change_event_state(
+    repository: EventRepository, guild_id: int, state: EventState
+) -> None:
+
+    guild: GuildEvent | None = await get_guild(repository, guild_id)
+    if guild is None:
+        raise GuildNotConfiguredError()
+    
+    if guild.state == state == EventState.REGISTRATION_OPEN:
+        raise CommandError("Could not end event, no active event.")
+    elif guild.state == state == EventState.ACTIVE:
+        raise CommandError("Could not start event, there is already an active event.")
+    else:
+        guild.state = state
+
+    await save_guild(repository, guild)

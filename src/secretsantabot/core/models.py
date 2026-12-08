@@ -6,16 +6,14 @@ from sqlmodel import BigInteger, Field, Relationship, SQLModel
 
 
 class EventState(Enum):
-    UNCONFIGURED = auto()
     REGISTRATION_OPEN = auto()
     ACTIVE = auto()
-    COMPLETED = auto()
-
 
 class GuildEvent(SQLModel, table=True):
     guild_id: int = Field(primary_key=True, sa_type=BigInteger)
     participant_role_id: int = Field(sa_type=BigInteger)
     category_id: int | None = Field(sa_type=BigInteger, nullable=True)
+    announcement_channel_id: int | None = Field(sa_type=BigInteger)
     state: EventState = EventState.REGISTRATION_OPEN
     start: datetime | None = None
     end: datetime | None = None
